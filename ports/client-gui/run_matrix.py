@@ -115,7 +115,14 @@ try:
         started=time.time()
         with logfile.open('w',encoding='utf-8') as f:
             process=subprocess.Popen(command,cwd=PORTS/target['group'],env=env,stdout=f,stderr=subprocess.STDOUT)
-            try:exitcode=process.wait(timeout=900)
+            try:
+                while process.poll() is None:
+                    if (game/'gui-error.txt').exists() and time.time()-(game/'gui-error.txt').stat().st_mtime>20:
+                        raise subprocess.TimeoutExpired(command,20)
+                    if time.time()-started>900:
+                        raise subprocess.TimeoutExpired(command,900)
+                    time.sleep(2)
+                exitcode=process.returncode
             except subprocess.TimeoutExpired:
                 if os.name!='nt':process.kill();process.wait()
                 else:subprocess.run(['taskkill','/PID',str(process.pid),'/T','/F'],capture_output=True)

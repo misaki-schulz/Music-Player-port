@@ -37,7 +37,7 @@ public class GuiMusicSearchListEntryPlaylist extends GuiMusicSearchListEntry {
 	@Override
 	public void render(GuiGraphics guiGraphics, int slotIndex, int entryY, int entryX, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float partialTicks) {
 		super.render(guiGraphics, slotIndex, entryY, entryX, entryWidth, entryHeight, mouseX, mouseY, hovered, partialTicks);
-		guiGraphics.drawString(minecraft.font, name, entryX + 5, entryY + 15, 0xFFF4E242, false);
+		guiGraphics.drawString(minecraft.font, GuiTrackUtils.trimToWith(name, entryWidth - 155), entryX + 5, entryY + 15, 0xFFF4E242, false);
 		guiGraphics.drawString(minecraft.font, duration, entryX + entryWidth - 135, entryY + 5, 0xFFFFFF00, false);
 	}
 	

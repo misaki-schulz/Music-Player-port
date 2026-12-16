@@ -7,6 +7,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Test agent: invokes Minecraft GUI input handlers on the render thread, not Windows input. */
 public class GuiScenario {
+    static final String YOUTUBE="https://www.youtube.com/playlist?list=PLRBp0Fe2GpglTnOLbhyrHAVaWsCIEX53Y";
+    static final java.util.concurrent.atomic.AtomicInteger audible=new java.util.concurrent.atomic.AtomicInteger();
+    static String currentUri;
     static Path root;
     static Class<?> mcClass;
     static ClassLoader loader;
@@ -53,6 +56,7 @@ public class GuiScenario {
         try{
             Object s=screen(mc);
             if(phase==0){
+                if(attempts%30==0)log("Waiting for title: "+(s==null?"none":s.getClass().getName()));
                 if(s==null||overlay(mc)!=null||manager("getPlayer")==null)return;
                 if(s.getClass().getSimpleName().equals("GuiYoutubeLogin")){
                     snapshot(mc,"startup-login");click(mc,children(s).get(0));pass("YouTube prompt Skip click");return;
@@ -72,7 +76,7 @@ public class GuiScenario {
                 checkPlayerKeys(mc);
                 phase++;return;
             }
-            if(++waitTicks>100)throw new AssertionError("Step timed out: "+phase);
+            if(++waitTicks>(phase>=25?180:100))throw new AssertionError("Step timed out: "+phase);
             switch(phase){
                 case 1 -> {
                     expectScreen(s,"GuiMusicPlayer");snapshot(mc,"main");
@@ -281,7 +285,68 @@ public class GuiScenario {
                     require(!savedPlaylist().contains("Very long playlist") && children(get(screen(mc),"playlistsList")).isEmpty(),"Delete playlist did not remove row");pass("Delete test playlist button");next();
                 }
                 case 24 -> {snapshot(mc,"main-after-delete");Files.writeString(root.resolve("gui-result.txt"),"PASS\n"+String.join("\n",checks)+"\nOS chooser UI not tested; fixture chooser replies exercised the real file/folder GUI callbacks. Authenticated network providers not tested.\n");next();}
-                case 25 -> {finished=true;call(mc,"stop");}
+                case 25 -> {
+                    if(!Boolean.parseBoolean(System.getenv("MUSICPLAYER_TEST_YOUTUBE"))){
+                        finished=true;call(mc,"stop");return;
+                    }
+                    call(get(s,"namePlaylistField"),"setValue","NCS playback check");
+                    clickAt(mc,number(get(s,"width"))-30,70);
+                    next();
+                }
+                case 26 -> {
+                    Object row=children(get(s,"playlistsList")).get(0);
+                    playlist=call(row,"getPlaylist");
+                    click(mc,get(row,"openPlaylistButton"));next();
+                }
+                case 27 -> {
+                    if(!(Boolean)call(playlist,"isLoaded"))return;
+                    click(mc,get(s,"addTracksButton"));
+                    Object search=screen(mc);
+                    call(get(search,"urlField"),"setValue",YOUTUBE);
+                    click(mc,get(search,"addAllButton"));
+                    log("YOUTUBE submitted "+YOUTUBE);next();
+                }
+                case 28 -> {
+                    if((Boolean)call(get(s,"trackLoader"),"isLoading"))return;
+                    snapshot(mc,"youtube-import");
+                    require((Integer)call(playlist,"getEntrySize")==1 && savedPlaylist().contains(YOUTUBE.substring(YOUTUBE.indexOf('=')+1)),
+                        "YouTube playlist not imported: "+get(s,"information"));
+                    Object result=children(get(s,"searchList")).get(0);
+                    List<?> tracks=(List<?>)call(call(result,"getTrackList"),"getTracks");
+                    require(tracks.size()>1,"YouTube list did not contain multiple tracks");
+                    log("YOUTUBE saved "+tracks.size()+" tracks as one group");
+                    clickAt(mc,8,8);next();
+                }
+                case 29 -> {
+                    Object player=manager("getPlayer");
+                    call(settings,"setVolume",15);call(player,"setVolume",15);
+                    Class<?> consumer=type("info.u_team.music_player.lavaplayer.api.output.IOutputConsumer");
+                    Object probe=Proxy.newProxyInstance(consumer.getClassLoader(),new Class<?>[]{consumer},(proxy,method,params)->{
+                        if(method.getName().equals("accept")){
+                            byte[] pcm=(byte[])params[0];
+                            for(int i=0;i<(Integer)params[1];i++)if(pcm[i]!=0){audible.incrementAndGet();break;}
+                        }
+                        return null;
+                    });
+                    call(player,"setOutputConsumer",probe);
+                    Object row=children(get(s,"trackList")).get(0);
+                    click(mc,get(row,"playTrackButton"));next();
+                }
+                case 30 -> {
+                    Object tm=call(manager("getPlayer"),"getTrackManager");
+                    Object current=call(tm,"getCurrentTrack");
+                    if(current==null)return;
+                    String uri=String.valueOf(call(call(current,"getInfo"),"getURI"));
+                    if(!uri.equals(currentUri)){currentUri=uri;audible.set(0);log("YOUTUBE playing "+uri);}
+                    long position=((Number)call(current,"getPosition")).longValue();
+                    if(position<5000 || audible.get()<100)return;
+                    require(uri.contains("youtube.com/")||uri.contains("youtu.be/"),"Unrelated audio playing");
+                    snapshot(mc,"youtube-playback");
+                    String result="PASS "+uri+" position_ms="+position+" non_silent_buffers="+audible.get();
+                    log("YOUTUBE "+result);Files.writeString(root.resolve("youtube-result.txt"),result);
+                    call(tm,"stop");next();
+                }
+                case 31 -> {finished=true;call(mc,"stop");}
                 default -> throw new AssertionError("Unknown step "+phase);
             }
         }catch(Throwable e){fail(e);try{call(mc,"stop");}catch(Exception ignored){}}

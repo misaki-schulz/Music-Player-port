@@ -55,7 +55,7 @@ public class GuiMusicPlayerSettings extends BetterScreen {
 		final IMusicPlayer player = MusicPlayerManager.getPlayer();
 		if (!player.getYoutubeAuth().isEnabled()) {
 			addRenderableWidget(new UButton(width / 2 - 75, 43, 150, 14,
-					Component.literal("Sign in to YouTube"), button -> YoutubeLoginCoordinator.showLogin(minecraft)));
+					Component.literal(youtubeLabel(settings)), button -> YoutubeLoginCoordinator.showLogin(minecraft)));
 		}
 		
 		final ActivatableButton toggleKeyWorkInGuiButton = addRenderableWidget(new ActivatableButton(12, 60, width / 2 - 24, 20, Component.nullToEmpty(getTranslation(GUI_SETTINGS_TOGGLE_KEY_IN_GUI)), settings.isKeyWorkInGui(), MusicPlayerColors.LIGHT_GREEN));
@@ -150,6 +150,13 @@ public class GuiMusicPlayerSettings extends BetterScreen {
 		mixerDeviceList.render(guiGraphics, mouseX, mouseY, partialTicks);
 		guiGraphics.drawString(minecraft.font, getTranslation(GUI_SETTINGS_MIXER_DEVICE_SELECTION), 13, 177, 0xFFFFFFFF);
 		controls.render(guiGraphics, mouseX, mouseY, partialTicks);
+	}
+
+	private static String youtubeLabel(Settings settings) {
+		return switch (settings.getLanguage()) {
+			case RUSSIAN, SPANISH, FRENCH -> getTranslation("gui.settings.youtube_login");
+			default -> "Sign in to YouTube";
+		};
 	}
 
 	private static Component toggleMessage(String key, boolean enabled) {

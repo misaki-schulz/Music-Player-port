@@ -1,9 +1,9 @@
 # Changelog
 
 ## port.12.2 — 2026-12-17
- 
-- Fixed long playlist names and localized labels running into adjacent controls. Local tracks without title tags now show the filename instead of a truncated folder path.
 
+- Fixed long playlist names and localized labels running into adjacent controls. Local tracks without title tags now show the filename instead of a truncated folder path.
+- Shortened Russian, French and Spanish settings labels and kept long group titles clear of track durations.
 - Added Minecraft 26.4 builds for Fabric, Forge and NeoForge with Java 25 and resource pack format 104.0.
 - Updated player screens, scrolling lists, controls, the pause menu and the in-game overlay for the 26.4 rendering API. Updated slider click sounds and widget narration.
 - Dropped Fabric 1.20.1, Forge 1.21.1, 1.21.11, 26.1 through 26.1.2 and 26.2, and NeoForge 1.20.1, 1.21.11 and 26.2.

@@ -6,6 +6,7 @@ import static info.u_team.music_player.init.MusicPlayerLocalization.getTranslati
 
 import java.util.ArrayList;
 import java.util.List;
+import info.u_team.music_player.gui.util.GuiTrackUtils;
 
 import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.musicplayer.playlist.LoadedTracks;
@@ -38,7 +39,7 @@ public class GuiMusicPlaylistListEntryPlaylistStart extends GuiMusicPlaylistList
 
 	@Override
 	public void drawEntryExtended(GuiGraphicsExtractor guiGraphics, int entryX, int entryY, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean mouseInList, float partialTicks) {
-		guiGraphics.text(minecraft.font, name, entryX + 5, entryY + 15, 0xFFF4E242, false);
+		guiGraphics.text(minecraft.font, GuiTrackUtils.trimToWith(name, entryWidth - 155), entryX + 5, entryY + 15, 0xFFF4E242, false);
 		guiGraphics.text(minecraft.font, duration, entryX + entryWidth - 140, entryY + 15, 0xFFFFFF00, false);
 	}
 
