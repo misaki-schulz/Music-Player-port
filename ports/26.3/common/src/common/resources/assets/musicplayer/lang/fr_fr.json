@@ -1,4 +1,5 @@
 {
+  "gui.youtube.login_required": "YouTube demande une connexion. Ouvrez les paramètres du lecteur.",
   "gui.settings.youtube_login": "Connexion YouTube",
   "gui.playlist.filter": "Rechercher des pistes…",
   "gui.playlists.filter": "Rechercher des listes de lecture…",

@@ -1,4 +1,5 @@
 {
+  "gui.youtube.login_required": "YouTube requiere iniciar sesión. Abre los ajustes del reproductor.",
   "gui.playlist.filter": "Buscar pistas…",
   "gui.playlists.filter": "Buscar listas de reproducción…",
   "gui.playlist.filter.no_matches": "No hay canciones coincidentes",

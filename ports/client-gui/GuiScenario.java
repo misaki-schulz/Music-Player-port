@@ -335,6 +335,12 @@ public class GuiScenario {
                 case 30 -> {
                     Object tm=call(manager("getPlayer"),"getTrackManager");
                     Object current=call(tm,"getCurrentTrack");
+                    if((Boolean)call(tm,"isYoutubeLoginRequired")){
+                        require(current==null && (Integer)call(playlist,"getEntrySize")==1,"YouTube challenge corrupted playback state");
+                        snapshot(mc,"youtube-login-required");
+                        Files.writeString(root.resolve("youtube-result.txt"),"BLOCKED: YouTube requested verification. Queue stopped without deleting the group.");
+                        throw new AssertionError("YouTube requires verification on this runner. No audio confirmed.");
+                    }
                     if(current==null)return;
                     String uri=String.valueOf(call(call(current,"getInfo"),"getURI"));
                     if(!uri.equals(currentUri)){currentUri=uri;audible.set(0);log("YOUTUBE playing "+uri);}
@@ -385,7 +391,10 @@ public class GuiScenario {
     static void answerDialog(Object mc,boolean accept)throws Exception{
         Object dialog=screen(mc);
         expectScreen(dialog,"ConfirmScreen");
-        click(mc,children(dialog).get(accept?0:1));
+        Object button;
+        try{button=get(dialog,accept?"yesButton":"noButton");}
+        catch(NoSuchFieldException older){button=children(dialog).get(accept?0:1);}
+        click(mc,button);
     }
     static void expectScreen(Object s,String name){require(s!=null&&s.getClass().getSimpleName().equals(name),"Expected "+name+", got "+(s==null?null:s.getClass().getName()));}
     static void require(boolean b,String s){if(!b)throw new AssertionError(s);}

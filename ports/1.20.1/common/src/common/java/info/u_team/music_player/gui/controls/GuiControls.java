@@ -145,7 +145,7 @@ public class GuiControls extends AbstractContainerEventHandler implements Better
 		
 		// Render playing track
 		// Title and author
-		titleRender = new ScrollingText(mc.font, () -> GuiTrackUtils.getValueOfPlayingTrack(track -> track.getInfo().getFixedTitle()), small ? 10 : 25, textRenderY);
+		titleRender = new ScrollingText(mc.font, () -> manager.isYoutubeLoginRequired() ? getTranslation("gui.youtube.login_required") : GuiTrackUtils.getValueOfPlayingTrack(track -> track.getInfo().getFixedTitle()), small ? 10 : 25, textRenderY);
 		titleRender.setWidth(textRenderWidth);
 		titleRender.setStepSize(0.5F);
 		titleRender.setColor(MusicPlayerColors.YELLOW);
@@ -178,7 +178,14 @@ public class GuiControls extends AbstractContainerEventHandler implements Better
 		} else {
 			disableButtons.forEach(button -> button.active = true);
 		}
-		playButton.setToggled(!manager.isPaused());
+		if (manager.isYoutubeLoginRequired()) {
+			final var playlists = MusicPlayerManager.getPlaylistManager().getPlaylists();
+			if (playlists.getPlaying() != null) {
+				playlists.getPlaying().setStopable();
+				playlists.setPlaying(null);
+			}
+		}
+		playButton.setToggled(manager.getCurrentTrack() != null && !manager.isPaused());
 	}
 	
 	@Override

@@ -15,6 +15,8 @@ public interface ITrackManager {
 	void setPaused(boolean value);
 	
 	boolean isPaused();
+
+	boolean isYoutubeLoginRequired();
 	
 	IPlayingTrack getCurrentTrack();
 }

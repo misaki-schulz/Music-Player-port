@@ -1,6 +1,8 @@
 package info.u_team.music_player.lavaplayer.queue;
 
 import java.util.Objects;
+import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
+import dev.lavalink.youtube.AllClientsFailedException;
 
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer;
 import com.sedmelluq.discord.lavaplayer.player.event.AudioEventAdapter;
@@ -22,6 +24,28 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 	private final Object queueLock = new Object();
 	
 	private TrackQueueWrapper queueWrapper;
+	private AudioTrack challengedTrack;
+	private volatile boolean youtubeLoginRequired;
+
+	@Override
+	public boolean isYoutubeLoginRequired() {
+		return youtubeLoginRequired;
+	}
+
+	@Override
+	public void onTrackException(AudioPlayer player, AudioTrack track, FriendlyException exception) {
+		// A session-wide verification challenge cannot be fixed by skipping every song.
+		for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+			if (cause instanceof AllClientsFailedException failure && failure.getClientExceptions().stream()
+					.map(client -> client.getMessage().toLowerCase(java.util.Locale.ROOT))
+					.anyMatch(message -> message.contains("sign in to confirm") && message.contains("bot"))) {
+				synchronized (queueLock) {
+					if (audioPlayer.getPlayingTrack() == track) challengedTrack = track;
+				}
+				return;
+			}
+		}
+	}
 	private String retriedTrackIdentifier;
 	private boolean retriedPrematureEnd;
 	
@@ -37,6 +61,13 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 			synchronized (queueLock) {
 				final AudioTrack playingTrack = audioPlayer.getPlayingTrack();
 				if (playingTrack != null && playingTrack != track) {
+					return;
+				}
+				if (track == challengedTrack) {
+					challengedTrack = null;
+					queueWrapper = null;
+					clearRetryState();
+					youtubeLoginRequired = true;
 					return;
 				}
 				if (isPrematureEnd(track) && retryPrematureEnd(track)) {
@@ -60,6 +91,8 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 	public void stop() {
 		synchronized (queueLock) {
 			setPaused(false);
+			challengedTrack = null;
+			youtubeLoginRequired = false;
 			audioPlayer.stopTrack();
 			queueWrapper = null;
 			clearRetryState();
@@ -69,6 +102,8 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 	@Override
 	public void setTrackQueue(ITrackQueue queue) {
 		synchronized (queueLock) {
+			challengedTrack = null;
+			youtubeLoginRequired = false;
 			queueWrapper = queue == null ? null : new TrackQueueWrapper(queue);
 			clearRetryState();
 		}
@@ -85,6 +120,8 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 	private void skipLocked() {
 		if (queueWrapper == null) {
 			setPaused(false);
+			challengedTrack = null;
+			youtubeLoginRequired = false;
 			audioPlayer.stopTrack();
 			queueWrapper = null;
 			return;
@@ -93,6 +130,8 @@ public class TrackManager extends AudioEventAdapter implements ITrackManager {
 			audioPlayer.startTrack(queueWrapper.getNext(), false);
 		} else {
 			setPaused(false);
+			challengedTrack = null;
+			youtubeLoginRequired = false;
 			audioPlayer.stopTrack();
 			queueWrapper = null;
 		}

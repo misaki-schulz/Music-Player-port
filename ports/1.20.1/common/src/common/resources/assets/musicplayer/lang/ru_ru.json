@@ -1,4 +1,5 @@
 {
+  "gui.youtube.login_required": "YouTube требует входа. Откройте настройки плеера.",
   "gui.settings.youtube_login": "Войти в YouTube",
   "gui.playlist.filter": "Поиск по трекам…",
   "gui.playlists.filter": "Поиск плейлистов...",

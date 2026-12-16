@@ -1,4 +1,5 @@
 {
+  "gui.youtube.login_required": "YouTube requires sign-in. Open Music Player settings.",
   "gui.playlist.filter": "Search tracks…",
   "gui.playlists.filter": "Search playlists...",
   "gui.playlist.filter.no_matches": "No matching songs",
