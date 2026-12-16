@@ -63,11 +63,11 @@ jobs:
       - name: Upload release JAR and checksums
         uses: actions/upload-artifact@v4
         with:
-          name: music-player-port.11.1-${{ matrix.id }}
+          name: music-player-port.12-${{ matrix.id }}
           path: |
-            dist/port.11.1/*.jar
-            dist/port.11.1/*manifest.json
-            dist/port.11.1/*SHA256SUMS*
+            dist/port.12/*.jar
+            dist/port.12/*manifest.json
+            dist/port.12/*SHA256SUMS*
           if-no-files-found: error
           retention-days: 7
       - name: Upload failure logs
