@@ -89,7 +89,7 @@ public class LoadedTracks {
 	public IAudioTrack getFirstTrack() {
 		if (isTrack()) {
 			return track;
-		} else if (isTrackList()) {
+		} else if (isTrackList() && !trackList.getTracks().isEmpty()) {
 			return trackList.getTracks().get(0);
 		}
 		return null;
@@ -98,7 +98,7 @@ public class LoadedTracks {
 	public IAudioTrack getLastTrack() {
 		if (isTrack()) {
 			return track;
-		} else if (isTrackList()) {
+		} else if (isTrackList() && !trackList.getTracks().isEmpty()) {
 			return trackList.getTracks().get(trackList.getTracks().size() - 1);
 		}
 		return null;

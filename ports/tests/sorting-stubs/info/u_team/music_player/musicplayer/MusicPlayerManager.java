@@ -12,6 +12,7 @@ public final class MusicPlayerManager {
 	public static Playlist saving;
 	public static String saved;
 	public static int writes;
+	public static boolean failWrites;
 	public static final Playlists lists = new Playlists();
 	private static final Player PLAYER = new Player();
 	private static final PlaylistManager PLAYLISTS = new PlaylistManager();
@@ -28,6 +29,11 @@ public final class MusicPlayerManager {
 	}
 	public static final class PlaylistManager {
 		public Playlists getPlaylists() { return lists; }
+		public boolean trySave() {
+			if (failWrites) return false;
+			writeToFile();
+			return true;
+		}
 		public void writeToFile() {
 			writes++;
 			if (saving != null) saved = new Gson().toJson(saving);

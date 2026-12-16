@@ -2,13 +2,9 @@
 package info.u_team.music_player.gui.playlist.search;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_ADDED;
-import static info.u_team.music_player.init.MusicPlayerLocalization.getTranslation;
-
 import info.u_team.music_player.gui.util.GuiTrackUtils;
 import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.musicplayer.playlist.Playlist;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -18,12 +14,9 @@ public class GuiMusicSearchListEntryMusicTrack extends GuiMusicSearchListEntry {
 	private final boolean playlistEntry;
 	
 	public GuiMusicSearchListEntryMusicTrack(GuiMusicSearch gui, Playlist playlist, IAudioTrack track, boolean playlistEntry) {
+		super(gui, track.getInfo().getURI(), () -> playlist.add(track));
 		this.track = track;
 		this.playlistEntry = playlistEntry;
-		addTrackButton.setPressable(() -> {
-			playlist.add(track);
-			gui.setInformation(ChatFormatting.GREEN + getTranslation(GUI_SEARCH_ADDED), 150);
-		});
 	}
 	
 	@Override

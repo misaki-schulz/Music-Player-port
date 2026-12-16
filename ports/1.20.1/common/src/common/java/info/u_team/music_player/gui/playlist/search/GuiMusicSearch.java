@@ -1,7 +1,6 @@
 // Modified for Minecraft 26.2 by misaki-schulz; see NOTICE.
 package info.u_team.music_player.gui.playlist.search;
 
-import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_ADDED_ALL;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_ADD_ALL;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_HEADER;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_LOAD_FILE;
@@ -15,7 +14,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,6 +35,7 @@ import info.u_team.music_player.lavaplayer.api.audio.IAudioTrackList;
 import info.u_team.music_player.musicplayer.MusicPlayerManager;
 import info.u_team.music_player.musicplayer.playlist.Playlist;
 import info.u_team.music_player.gui.widget.ImageButton;
+import info.u_team.music_player.gui.widget.ScrollingText;
 import info.u_team.music_player.gui.widget.UButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -55,6 +57,8 @@ public class GuiMusicSearch extends BetterScreen {
 	private SearchProvider searchProvider;
 	
 	private String information;
+	private ScrollingText statusText;
+	private int failedLoads;
 	private int informationTicks;
 	private int maxTicksInformation;
 	
@@ -88,7 +92,7 @@ public class GuiMusicSearch extends BetterScreen {
 		openFileButton.setPressable(() -> {
 			final String response = TinyFileDialogs.tinyfd_openFileDialog(getSearchLoadFileTitle(lang), null, null, getSearchLoadFiles(lang), false);
 			if (response != null) {
-				clearSearch();
+				resetInputs();
 				addTrack(response);
 			}
 		});
@@ -97,9 +101,9 @@ public class GuiMusicSearch extends BetterScreen {
 		openFolderButton.setPressable(() -> {
 			final String response = TinyFileDialogs.tinyfd_selectFolderDialog(getSearchLoadFolderTitle(lang), System.getProperty("user.home"));
 			if (response != null) {
-				clearSearch();
+				resetInputs();
 				try (Stream<Path> stream = Files.list(Paths.get(response))) {
-					final List<String> files = stream.filter(Files::isRegularFile)
+					final List<String> files = stream.filter(GuiMusicSearch::isAudioFile).filter(Files::isRegularFile)
 							.sorted(Comparator.<Path, String>comparing(path -> path.getFileName().toString(), NaturalOrder::compare).thenComparing(Path::toString))
 							.map(Path::toString).collect(Collectors.toList());
 					loadTracks(files);
@@ -119,7 +123,7 @@ public class GuiMusicSearch extends BetterScreen {
 			
 			@Override
 			public boolean keyPressed(int key, int scancode, int modifiers) {
-				keyFromTextField(this, searchProvider.getPrefix() + getValue(), key);
+				keyFromTextField(this, getValue(), key);
 				return super.keyPressed(key, scancode, modifiers);
 			}
 			
@@ -129,21 +133,23 @@ public class GuiMusicSearch extends BetterScreen {
 		addWidget(searchField);
 		
 		addAllButton = addRenderableWidget(new UButton(width - 110, 105, 100, 20, Component.nullToEmpty(getTranslation(GUI_SEARCH_ADD_ALL))));
-		addAllButton.active = !trackLoader.isLoading();
+		statusText = new ScrollingText(font, () -> information, 15, 108);
+		statusText.setWidth(Math.max(1, width - 130));
+		statusText.setWaitTime(800);
+		urlField.setResponder(text -> inputChanged(text, searchField));
+		searchField.setResponder(text -> inputChanged(text, urlField));
+		updateAddButton();
 		addAllButton.setPressable(() -> {
-			final List<GuiMusicSearchListEntryPlaylist> list = searchList.children().stream().filter(entry -> entry instanceof GuiMusicSearchListEntryPlaylist).map(entry -> (GuiMusicSearchListEntryPlaylist) entry).collect(Collectors.toList());
-			if (list.size() > 0) {
-				list.forEach(entry -> {
-					playlist.add(entry.getTrackList());
-				});
+			if (trackLoader.isLoading()) return;
+			final String link = pendingLink();
+			if (!link.isEmpty()) {
+				resetInputs();
+				loadTracks(List.of(link), true);
 			} else {
-				searchList.children().stream().filter(entry -> entry instanceof GuiMusicSearchListEntryMusicTrack).map(entry -> (GuiMusicSearchListEntryMusicTrack) entry).filter(entry -> !entry.isPlaylistEntry()).forEach(entry -> {
-					playlist.add(entry.getTrack());
-				});
+				addResults();
 			}
-			setInformation(ChatFormatting.GREEN + getTranslation(GUI_SEARCH_ADDED_ALL), 150);
 		});
-		
+
 		searchList.updateSettings(12, 130, width - 24, height - 140);
 		addWidget(searchList);
 	}
@@ -188,7 +194,7 @@ public class GuiMusicSearch extends BetterScreen {
 		guiGraphics.drawString(minecraft.font, getTranslation(GUI_SEARCH_SEARCH_SEARCH), 10, 63, 0xFFFFFFFF);
 		
 		if (information != null && informationTicks <= maxTicksInformation) {
-			guiGraphics.drawString(minecraft.font, information, 15, 110, 0xFFFFFFFF);
+			statusText.render(guiGraphics, mouseX, mouseY, partialTicks);
 		}
 		
 		urlField.render(guiGraphics, mouseX, mouseY, partialTicks);
@@ -224,17 +230,107 @@ public class GuiMusicSearch extends BetterScreen {
 	
 	private void keyFromTextField(EditBox field, String text, int key) {
 		if (field.isVisible() && field.isFocused() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
-			clearSearch();
-			addTrack(text);
-			field.setValue("");
+			final String input = text.strip();
+			if (input.isEmpty() || trackLoader.isLoading()) return;
+			final String query = field == searchField && !isLink(input) ? searchProvider.getPrefix() + input : input;
+			resetInputs();
+			addTrack(query);
 		}
 	}
 	
+	private static boolean isLink(String input) {
+		return input.regionMatches(true, 0, "https://", 0, 8) || input.regionMatches(true, 0, "http://", 0, 7);
+	}
+
+	private String pendingLink() {
+		final String url = urlField.getValue().strip();
+		final String query = searchField.getValue().strip();
+		return url.isEmpty() && isLink(query) ? query : url;
+	}
+
+	private void updateAddButton() {
+		addAllButton.active = !trackLoader.isLoading() && (!pendingLink().isEmpty() || hasNewResults());
+	}
+
+	private void inputChanged(String text, EditBox other) {
+		if (!text.isEmpty()) {
+			clearSearch();
+			if (!other.getValue().isEmpty()) other.setValue("");
+		}
+		updateAddButton();
+	}
+
+	private void resetInputs() {
+		clearSearch();
+		urlField.setValue("");
+		searchField.setValue("");
+		updateAddButton();
+	}
+
 	private void clearSearch() {
 		trackLoader.cancel();
 		searchList.clear();
+		failedLoads = 0;
 		information = null;
-		if (addAllButton != null) addAllButton.active = true;
+	}
+
+	private boolean hasNewResults() {
+		return searchList.children().stream().anyMatch(GuiMusicSearchListEntry::availableForBatch);
+	}
+
+	private void refreshAddedRows() {
+		final Set<String> saved = new HashSet<>();
+		for (var item : playlist.getLoadedTracks()) {
+			if (item.hasError()) continue;
+			saved.add(item.getUri().get());
+			if (item.isTrack()) {
+				saved.add(item.getTrack().getInfo().getURI());
+			} else if (item.isTrackList()) {
+				for (var track : item.getTrackList().getTracks()) saved.add(track.getInfo().getURI());
+			}
+		}
+		for (var row : searchList.children()) row.setAdded(saved.contains(row.uri()));
+		updateAddButton();
+	}
+
+	private void addResults() {
+		addEntries(() -> {
+			final Set<String> selected = new HashSet<>();
+			for (var entry : searchList.children()) {
+				if (!entry.availableForBatch() || !selected.add(entry.uri())) continue;
+				if (entry instanceof GuiMusicSearchListEntryPlaylist group) {
+					playlist.add(group.getTrackList());
+				} else if (entry instanceof GuiMusicSearchListEntryMusicTrack song) {
+					playlist.add(song.getTrack());
+				}
+			}
+		});
+	}
+
+	void addEntries(Runnable append) {
+		if (trackLoader.isLoading()) return;
+		final int count = playlist.addBatch(append);
+		if (count > 0) refreshAddedRows();
+		if (count < 0) {
+			setInformation(ChatFormatting.RED + getTranslation("gui.search.save_failed"), 200);
+		} else if (count == 0) {
+			setInformation(ChatFormatting.RED + getTranslation("gui.search.none_added"), 150);
+		} else if (failedLoads > 0) {
+			setInformation(ChatFormatting.YELLOW + getTranslation("gui.search.partial", count, failedLoads), 200);
+		} else {
+			setInformation(ChatFormatting.GREEN + getTranslation("gui.search.added_count", count), 150);
+		}
+	}
+
+	private static boolean isAudioFile(Path path) {
+		final String name = path.getFileName().toString();
+		final int dot = name.lastIndexOf('.');
+		if (dot < 0) return false;
+		return switch (name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT)) {
+		case "mp3", "wav", "wave", "ogg", "oga", "opus", "flac", "aac", "m4a", "m4b",
+				"mp4", "webm", "mkv", "mka", "m3u", "m3u8", "pls" -> true;
+		default -> false;
+		};
 	}
 
 	private void addTrack(String uri) {
@@ -242,23 +338,51 @@ public class GuiMusicSearch extends BetterScreen {
 	}
 
 	private void loadTracks(List<String> uris) {
+		loadTracks(uris, false);
+	}
+
+	private void loadTracks(List<String> uris, boolean autoAdd) {
 		addAllButton.active = false;
 		setInformation(getTranslation("gui.search.loading_files", uris.size()), Integer.MAX_VALUE);
-		trackLoader.load(uris, this::addResult, () -> {
-			addAllButton.active = true;
-			if (information != null && !information.startsWith(ChatFormatting.RED.toString())) information = null;
+		// Publish complete results together so individual rows cannot be added mid-load.
+		final List<ISearchResult> results = new java.util.ArrayList<>();
+		trackLoader.load(uris, results::add, () -> {
+			information = null;
+			results.forEach(this::addResult);
+			refreshAddedRows();
+			if (!searchList.children().isEmpty() && !hasNewResults() && failedLoads == 0) {
+				setInformation(ChatFormatting.GREEN + getTranslation("gui.search.already_added"), 150);
+			} else if (autoAdd && hasNewResults()) {
+				addResults();
+			} else if (failedLoads > 0) {
+				final String detail = results.stream().filter(ISearchResult::hasError)
+						.map(ISearchResult::getErrorMessage).filter(msg -> msg != null && !msg.isBlank())
+						.findFirst().orElse("");
+				if (autoAdd) urlField.setValue(uris.get(0));
+				setInformation(ChatFormatting.RED + getTranslation("gui.search.load_failed")
+						+ (detail.isEmpty() ? "" : " — " + detail), 240);
+			} else if (searchList.children().isEmpty()) {
+				setInformation(ChatFormatting.RED + getTranslation("gui.search.none_added"), 150);
+			}
+			updateAddButton();
 		});
 	}
 
+	private static boolean canAdd(IAudioTrack track) {
+		return track != null && track.getInfo().getURI() != null && !track.getInfo().getURI().isBlank();
+	}
+
 	private void addResult(ISearchResult result) {
-		if (result.hasError()) {
-			setInformation(ChatFormatting.RED + result.getErrorMessage(), 150);
+		if (result.hasError() || (result.isList() ? result.getTrackList().getTracks().isEmpty() : !canAdd(result.getTrack()))) {
+			failedLoads++;
 		} else if (result.isList()) {
 			final IAudioTrackList list = result.getTrackList();
-			if (!list.isSearch()) {
-				searchList.add(new GuiMusicSearchListEntryPlaylist(this, playlist, list));
+			final boolean grouped = !list.isSearch() && list.hasUri();
+			if (grouped) searchList.add(new GuiMusicSearchListEntryPlaylist(this, playlist, list));
+			for (IAudioTrack track : list.getTracks()) {
+				if (canAdd(track)) searchList.add(new GuiMusicSearchListEntryMusicTrack(this, playlist, track, grouped));
+				else if (!grouped) failedLoads++;
 			}
-			list.getTracks().forEach(track -> searchList.add(new GuiMusicSearchListEntryMusicTrack(this, playlist, track, !list.isSearch())));
 		} else {
 			searchList.add(new GuiMusicSearchListEntryMusicTrack(this, playlist, result.getTrack(), false));
 		}
@@ -283,6 +407,8 @@ public class GuiMusicSearch extends BetterScreen {
 		case "zn_cn" -> "加载文件";
 		case "zn_tw" -> "載入檔案";
 		case "de_de" -> "Lade eine Datei";
+		case "es_es" -> "Cargar archivo";
+		case "fr_fr" -> "Charger un fichier";
 		default -> "Load file";
 		};
 	}
@@ -300,6 +426,8 @@ public class GuiMusicSearch extends BetterScreen {
 		case "zn_cn" -> "音乐文件";
 		case "zn_tw" -> "音樂檔案";
 		case "de_de" -> "Musikdatein";
+		case "es_es" -> "Archivos de música";
+		case "fr_fr" -> "Fichiers musicaux";
 		default -> "Music files";
 		};
 	}
@@ -317,6 +445,8 @@ public class GuiMusicSearch extends BetterScreen {
 		case "zn_cn" -> "加载文件夹";
 		case "zn_tw" -> "載入資料夾";
 		case "de_de" -> "Lade einen Ordner";
+		case "es_es" -> "Cargar carpeta";
+		case "fr_fr" -> "Charger un dossier";
 		default -> "Load folder";
 		};
 	}

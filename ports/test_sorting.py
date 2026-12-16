@@ -22,7 +22,7 @@ output = PORTS / 'tests/build/sorting' / group
 output.mkdir(parents=True, exist_ok=True)
 sources = [profile / JAVA / path for path in (
     'util/TitleFilter.java', 'util/NaturalOrder.java', 'util/OrderedTrackLoader.java', 'util/WrappedObject.java',
-    'musicplayer/playlist/PlaylistSort.java', 'musicplayer/playlist/Playlist.java',
+    'musicplayer/JsonStore.java', 'musicplayer/playlist/PlaylistSort.java', 'musicplayer/playlist/Playlist.java',
     'musicplayer/playlist/LoadedTracks.java', 'musicplayer/playlist/Skip.java',
     'musicplayer/playlist/Playlists.java', 'gui/GuiMusicPlayerList.java',
     'gui/playlist/GuiMusicPlaylistList.java')]

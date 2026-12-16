@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import info.u_team.music_player.gui.GuiMusicPlayer;
+import info.u_team.music_player.gui.widget.UButton;
 import info.u_team.music_player.gui.controls.GuiControls;
 import info.u_team.music_player.lavaplayer.api.queue.ITrackManager;
 import info.u_team.music_player.musicplayer.MusicPlayerManager;
@@ -22,6 +23,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.resources.ResourceLocation;
@@ -32,12 +36,24 @@ public class MusicPlayerEventHandler {
 	
 	// Used to listen to keyboard events
 	
+	private static boolean openWasDown;
+
 	public static void onKeyInput() {
-		handleKeyboard(false, 0, 0, 0);
+		final KeyMapping open = MusicPlayerKeys.OPEN;
+		final boolean down = open.isDown();
+		// Preserve short taps, and also handle a held key whose click was already consumed.
+		boolean requested = down && !openWasDown;
+		openWasDown = down;
+		while (open.consumeClick()) requested = true;
+		if (requested && !open.isUnbound()) {
+			openMusicPlayer();
+			return;
+		}
+		handlePlaybackKeyboard(false, 0, 0, 0);
 	}
-	
+
 	public static boolean onKeyboardPressed(Screen screen, int key, int scancode, int modifiers) {
-		if (screen.getFocused() instanceof EditBox editBox && editBox.isFocused()) {
+		if (screen instanceof KeyBindsScreen || (screen.getFocused() instanceof EditBox editBox && editBox.isFocused())) {
 			return false;
 		}
 		// The player menu must always remain reachable, including from the title,
@@ -52,14 +68,6 @@ public class MusicPlayerEventHandler {
 		return false;
 	}
 	
-	private static boolean handleKeyboard(boolean gui, int key, int scancode, int modifiers) {
-		if (isKeyDown(MusicPlayerKeys.OPEN, gui, key, scancode)) {
-			openMusicPlayer();
-			return true;
-		}
-		return handlePlaybackKeyboard(gui, key, scancode, modifiers);
-	}
-
 	private static boolean handlePlaybackKeyboard(boolean gui, int key, int scancode, int modifiers) {
 		final ITrackManager manager = MusicPlayerManager.getPlayer().getTrackManager();
 		if (isKeyDown(MusicPlayerKeys.PAUSE, gui, key, scancode)) {
@@ -77,6 +85,15 @@ public class MusicPlayerEventHandler {
 				MusicPlayerUtils.skipBack();
 			}
 			return true;
+		} else if (isKeyDown(MusicPlayerKeys.STOP, gui, key, scancode)) {
+			MusicPlayerUtils.stopPlayback();
+			return true;
+		} else if (isKeyDown(MusicPlayerKeys.VOLUME_UP, gui, key, scancode)) {
+			MusicPlayerUtils.changeVolume(5);
+			return true;
+		} else if (isKeyDown(MusicPlayerKeys.VOLUME_DOWN, gui, key, scancode)) {
+			MusicPlayerUtils.changeVolume(-5);
+			return true;
 		}
 		return false;
 	}
@@ -89,7 +106,7 @@ public class MusicPlayerEventHandler {
 	}
 
 	private static boolean isKeyDown(KeyMapping binding, boolean gui, int key, int scancode) {
-		return gui ? binding.matches(key, scancode) : binding.consumeClick();
+		return !binding.isUnbound() && (gui ? binding.matches(key, scancode) : binding.consumeClick());
 	}
 
 	private static RenderOverlayMusicDisplay overlayRender;
@@ -145,9 +162,20 @@ public class MusicPlayerEventHandler {
 	
 	// Used to add buttons and gui controls to main ingame gui
 	
+	private static final class PlayerMenuButton extends UButton {
+		PlayerMenuButton(int width) {
+			super(4, 4, Math.min(130, width / 2 - 8), 20,
+					Component.literal("Music Player [").append(MusicPlayerKeys.OPEN.getTranslatedKeyMessage()).append("]"),
+					button -> openMusicPlayer());
+		}
+	}
+
 	private static ScrollingText titleRender, authorRender;
 	
 	public static void onPreInitScreen(Minecraft client, Screen screen, int scaledWidth, int scaledHeight) {
+		if (screen instanceof TitleScreen || screen instanceof KeyBindsScreen) {
+			MusicPlayerKeys.ensureRegistered(client.options);
+		}
 		if (screen instanceof PauseScreen) {
 			if (settingsManager.getSettings().isShowIngameMenueOverlay()) {
 				screen.children().stream() //
@@ -163,30 +191,36 @@ public class MusicPlayerEventHandler {
 	
 	public static void onPostInitScreen(Minecraft client, Screen screen, int scaledWidth, int scaledHeight) {
 		if (screen instanceof PauseScreen) {
-			if (settingsManager.getSettings().isShowIngameMenueOverlay()) {
-				final GuiControls controls = new GuiControls(screen, 3, screen.width);
-				if (titleRender != null) {
-					controls.copyTitleRendererState(titleRender);
-					titleRender = null;
-				}
-				if (authorRender != null) {
-					controls.copyAuthorRendererState(authorRender);
-					authorRender = null;
-				}
-				@SuppressWarnings("unchecked")
-				final List<GuiEventListener> list = (List<GuiEventListener>) screen.children();
-				list.add(controls);
+			@SuppressWarnings("unchecked")
+			final List<GuiEventListener> list = (List<GuiEventListener>) screen.children();
+			if (!settingsManager.getSettings().isShowIngameMenueOverlay()) {
+				list.add(new PlayerMenuButton(screen.width));
+				return;
 			}
+			final GuiControls controls = new GuiControls(screen, 3, screen.width);
+			if (titleRender != null) {
+				controls.copyTitleRendererState(titleRender);
+				titleRender = null;
+			}
+			if (authorRender != null) {
+				controls.copyAuthorRendererState(authorRender);
+				authorRender = null;
+			}
+			list.add(controls);
 		}
 	}
 	
 	public static void onDrawScreenPost(Screen screen, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		if (settingsManager.getSettings().isShowIngameMenueOverlay()) {
-			screen.children().stream() //
-					.filter(element -> element instanceof GuiControls) //
-					.map(element -> ((GuiControls) element)).findAny() //
-					.ifPresent(controls -> controls.render(guiGraphics, mouseX, mouseY, partialTick));
+		if (!settingsManager.getSettings().isShowIngameMenueOverlay()) {
+			for (final var child : screen.children()) {
+				if (child instanceof PlayerMenuButton button) button.render(guiGraphics, mouseX, mouseY, partialTick);
+			}
+			return;
 		}
+		screen.children().stream() //
+				.filter(element -> element instanceof GuiControls) //
+				.map(element -> ((GuiControls) element)).findAny() //
+				.ifPresent(controls -> controls.render(guiGraphics, mouseX, mouseY, partialTick));
 	}
 	
 	public static void onMouseReleasePre(Screen screen, double mouseX, double mouseY, int button) {

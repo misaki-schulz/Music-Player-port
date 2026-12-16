@@ -12,13 +12,19 @@ public class Playlists implements Iterable<Playlist> {
 	
 	private final List<Playlist> playlists;
 	
-	private transient boolean locked;
+	private transient Playlist pending;
 	private transient Playlist playing;
 	
 	public Playlists() {
 		playlists = new ArrayList<>();
 	}
 	
+	public boolean isValid() {
+		return playlists != null && playlists.stream().allMatch(playlist ->
+				playlist != null && playlist.name != null && playlist.uris != null
+				&& playlist.uris.stream().allMatch(uri -> uri != null && uri.get() != null));
+	}
+
 	public int size() {
 		return playlists.size();
 	}
@@ -33,20 +39,27 @@ public class Playlists implements Iterable<Playlist> {
 	}
 	
 	public void remove(Playlist playlist) {
-		playlists.remove(playlist);
+		if (!playlists.remove(playlist)) return;
+		if (playing == playlist) playing = null;
+		if (pending == playlist) pending = null;
+		playlist.shutdown();
 		save();
 	}
 	
-	public void setPlayingLock() {
-		locked = true;
+	public void setPlayingLock(Playlist playlist) {
+		pending = playlist;
+	}
+
+	public boolean isPending(Playlist playlist) {
+		return pending == playlist;
 	}
 	
 	public void removePlayingLock() {
-		locked = false;
+		pending = null;
 	}
 	
 	public boolean isPlayingLock() {
-		return locked;
+		return pending != null;
 	}
 	
 	public void setPlaying(Playlist playing) {

@@ -1,7 +1,6 @@
 // Modified for Minecraft 26.2 by misaki-schulz; see NOTICE.
 package info.u_team.music_player.gui.playlist.search;
 
-import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SEARCH_ADDED_LIST;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_TRACK_DURATION_UNDEFINED;
 import static info.u_team.music_player.init.MusicPlayerLocalization.getTranslation;
 
@@ -12,7 +11,6 @@ import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.lavaplayer.api.audio.IAudioTrackList;
 import info.u_team.music_player.musicplayer.playlist.Playlist;
 import info.u_team.music_player.util.TimeUtil;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 
 public class GuiMusicSearchListEntryPlaylist extends GuiMusicSearchListEntry {
@@ -23,6 +21,7 @@ public class GuiMusicSearchListEntryPlaylist extends GuiMusicSearchListEntry {
 	private final String duration;
 	
 	public GuiMusicSearchListEntryPlaylist(GuiMusicSearch gui, Playlist playlist, IAudioTrackList trackList) {
+		super(gui, trackList.getUri(), () -> playlist.add(trackList));
 		this.trackList = trackList;
 		name = trackList.getName();
 		
@@ -33,11 +32,6 @@ public class GuiMusicSearchListEntryPlaylist extends GuiMusicSearchListEntry {
 		} else {
 			duration = getTranslation(GUI_TRACK_DURATION_UNDEFINED);
 		}
-		
-		addTrackButton.setPressable(() -> {
-			playlist.add(trackList);
-			gui.setInformation(ChatFormatting.GREEN + getTranslation(GUI_SEARCH_ADDED_LIST), 150);
-		});
 	}
 	
 	@Override

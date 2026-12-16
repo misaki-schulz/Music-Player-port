@@ -10,9 +10,14 @@ See [Fabric requirements and build commands](ports/README.md) or [Forge and NeoF
 
 ## Use the player
 
+Press **F8** to open Music Player. You can also press **Esc** in a world and click **Music Player** in the top left. If the menu overlay is enabled, use its open button in the top right.
+
+In **Options → Controls → Key Binds**, find **Music Player** to change the shortcuts. The defaults are F8 for the menu, numpad 8 for pause or resume, numpad 7 for the previous track and numpad 9 for the next track. Stop, volume up and volume down start unassigned. Volume changes by five percentage points per press.
+
+- Paste a track link and click **Add all** to import it directly. Press **Enter** instead to preview the results and choose individual tracks.
 - Search for playlists by name or for tracks you’ve already added. Sort a playlist by title, artist, file name or URL. Imports from a folder keep files in natural order, so `Track 2` comes before `Track 10`.
 - Sign in to YouTube from the player settings. Sign-in opens in your browser, and the mod saves its sign-in token in the Minecraft configuration folder.
-- Use the equalizer and bass boost from the player settings. You can also select one of the nine bundled languages.
+- Use the equalizer and bass boost from the player settings. You can also select one of the eleven bundled languages.
 
 ## Build
 

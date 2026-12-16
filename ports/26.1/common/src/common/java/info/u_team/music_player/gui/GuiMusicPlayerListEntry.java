@@ -44,7 +44,6 @@ class GuiMusicPlayerListEntry extends BetterScrollableListEntry<GuiMusicPlayerLi
 			if (playlists.isPlayingLock()) {
 				return;
 			}
-			playlists.setPlaying(null);
 			gui.children().stream().filter(entry -> entry != this).forEach(entry -> entry.playPlaylistButton.setToggled(false)); // Reset all playlist buttons except this one
 			
 			final Runnable runnable = () -> {
@@ -84,10 +83,12 @@ class GuiMusicPlayerListEntry extends BetterScrollableListEntry<GuiMusicPlayerLi
 			};
 			
 			gui.children().forEach(entry -> entry.playPlaylistButton.active = false);
-			playlists.setPlayingLock();
+			playlists.setPlayingLock(playlist);
 			
 			if (!playlist.isLoaded() || playlist.needsReloadForYoutube()) {
-				playlist.load(runnable);
+				playlist.load(() -> minecraft.execute(() -> {
+					if (playlists.isPending(playlist)) runnable.run();
+				}));
 			} else {
 				runnable.run();
 			}
@@ -97,7 +98,11 @@ class GuiMusicPlayerListEntry extends BetterScrollableListEntry<GuiMusicPlayerLi
 		openPlaylistButton.setPressable(() -> minecraft.setScreen(new GuiMusicPlaylist(playlist)));
 		
 		deletePlaylistButton = addChildren(new ImageButton(0, 0, 20, 20, MusicPlayerResources.TEXTURE_CLEAR));
-		deletePlaylistButton.setPressable(() -> gui.removePlaylist(this));
+		deletePlaylistButton.setPressable(() -> ConfirmAction.show("gui.confirm.playlist",
+				playlist.getName().isEmpty() ? getTranslation(GUI_PLAYLISTS_NO_NAME) : playlist.getName(), () -> {
+					if (playlists.getPlaying() == playlist) MusicPlayerManager.getPlayer().getTrackManager().stop();
+					gui.removePlaylist(this);
+				}));
 	}
 	
 	@Override
@@ -109,6 +114,8 @@ class GuiMusicPlayerListEntry extends BetterScrollableListEntry<GuiMusicPlayerLi
 		guiGraphics.text(minecraft.font, name, entryX + 5, entryY + 5, playlist.equals(playlists.getPlaying()) ? 0xFF0083FF : 0xFFFFF00F, false);
 		guiGraphics.text(minecraft.font, playlist.getEntrySize() + " " + getTranslation(playlist.getEntrySize() > 1 ? GUI_PLAYLISTS_ENTRIES : GUI_PLAYLISTS_ENTRY), entryX + 5, entryY + 30, 0xFFFFFFFF, false);
 		
+		playPlaylistButton.active = !playlists.isPlayingLock();
+		if (playPlaylistButton.active) playPlaylistButton.setToggled(playlist == playlists.getPlaying());
 		playPlaylistButton.setX(entryWidth - 65);
 		playPlaylistButton.setY(entryY + 12);
 		playPlaylistButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);

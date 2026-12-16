@@ -74,7 +74,9 @@ public class Playlist implements ITrackQueue {
 		});
 	}
 
-	public void shutdown() {
+	public synchronized void shutdown() {
+		loadCallbacks.clear();
+		setStopable();
 		executor.shutdownNow();
 	}
 	
@@ -95,6 +97,7 @@ public class Playlist implements ITrackQueue {
 	 * @param runnable A runnable that should be executed when the playlist is loaded
 	 */
 	public synchronized void load(Runnable runnable) {
+		if (executor.isShutdown()) return;
 		if (loaded && !needsReloadForYoutube()) {
 			runnable.run();
 			return;
@@ -121,9 +124,11 @@ public class Playlist implements ITrackQueue {
 			final AtomicInteger counterIfReady = new AtomicInteger();
 			
 			for (int index = 0; index < uris.size(); index++) {
+				if (executor.isShutdown()) return;
 				final int immutableIndex = index; // Little workaround for using the index in closure
 				final WrappedObject<String> uri = uris.get(immutableIndex);
 				search.getTracks(uri.get(), result -> {
+					if (executor.isShutdown()) return;
 					final LoadedTracks loadedTrack = new LoadedTracks(uri, result);
 					loadedTracks.set(immutableIndex, loadedTrack);
 					if (counterIfReady.incrementAndGet() == loadedTracks.size()) { // Count up for every replaced track in loadedTracks. When its the last one it sets the loaded flag and runs the
@@ -174,8 +179,8 @@ public class Playlist implements ITrackQueue {
 	 * @param track The track that should be added
 	 * @return The {@link WrappedObject} with the uri as a string
 	 */
-	public WrappedObject<String> add(IAudioTrack track) {
-		if (!loaded) {
+	public synchronized WrappedObject<String> add(IAudioTrack track) {
+		if (!loaded || track == null || track.getInfo().getURI() == null || track.getInfo().getURI().isBlank()) {
 			return null;
 		}
 		final WrappedObject<String> uri = new WrappedObject<>(track.getInfo().getURI());
@@ -193,11 +198,11 @@ public class Playlist implements ITrackQueue {
 	 * @param trackList The tracklist that should be added
 	 * @return The {@link WrappedObject} with the uri as a string
 	 */
-	public WrappedObject<String> add(IAudioTrackList trackList) {
+	public synchronized WrappedObject<String> add(IAudioTrackList trackList) {
 		if (!loaded) {
 			return null;
 		}
-		if (!trackList.isSearch() && trackList.hasUri()) {
+		if (!trackList.isSearch() && trackList.hasUri() && !trackList.getTracks().isEmpty()) {
 			final WrappedObject<String> uri = new WrappedObject<>(trackList.getUri());
 			final int index = uris.size();
 			uris.add(index, uri);
@@ -214,7 +219,7 @@ public class Playlist implements ITrackQueue {
 	 * @param uri The {@link WrappedObject} with the uri as a string
 	 * @return If the uri was removed
 	 */
-	public boolean remove(WrappedObject<String> uri) {
+	public synchronized boolean remove(WrappedObject<String> uri) {
 		if (!loaded) {
 			return false;
 		}
@@ -235,13 +240,13 @@ public class Playlist implements ITrackQueue {
 	 * @param value Positive value to move the uri up the value, and the other way around for a negative value
 	 * @return If move was successful
 	 */
-	public boolean move(WrappedObject<String> uri, int value) {
+	public synchronized boolean move(WrappedObject<String> uri, int value) {
 		if (!loaded) {
 			return false;
 		}
 		final int oldIndex = uris.indexOf(uri);
 		final int newIndex = oldIndex - value;
-		if (newIndex >= 0 && newIndex < uris.size()) {
+		if (oldIndex >= 0 && newIndex >= 0 && newIndex < uris.size()) {
 			uris.add(newIndex, uris.remove(oldIndex));
 			loadedTracks.add(newIndex, loadedTracks.remove(oldIndex));
 			save();
@@ -310,7 +315,35 @@ public class Playlist implements ITrackQueue {
 		return uris.isEmpty();
 	}
 	
+	private transient boolean batching;
+
+	/** Count playable tracks, including those in nested lists. A negative result means the write failed. */
+	public synchronized int addBatch(Runnable append) {
+		if (!loaded || batching || executor.isShutdown()) return 0;
+		final int before = uris.size();
+		boolean committed = false;
+		batching = true;
+		try {
+			append.run();
+			int count = 0;
+			for (int i = before; i < loadedTracks.size(); i++) {
+				final LoadedTracks entry = loadedTracks.get(i);
+				count += entry.isTrackList() ? entry.getTrackList().getTracks().size() : 1;
+			}
+			if (count == 0) return 0;
+			committed = MusicPlayerManager.getPlaylistManager().trySave();
+			return committed ? count : -1;
+		} finally {
+			batching = false;
+			if (!committed) {
+				uris.subList(before, uris.size()).clear();
+				loadedTracks.subList(before, loadedTracks.size()).clear();
+			}
+		}
+	}
+
 	private void save() {
+		if (batching) return;
 		MusicPlayerManager.getPlaylistManager().writeToFile();
 	}
 	
@@ -326,7 +359,7 @@ public class Playlist implements ITrackQueue {
 	private transient Random random;
 	
 	@Override
-	public boolean calculateNext() {
+	public synchronized boolean calculateNext() {
 		final Settings settings = MusicPlayerManager.getSettingsManager().getSettings();
 		if (nextLoadedTrack == null || next == null) {
 			return false;
@@ -343,7 +376,7 @@ public class Playlist implements ITrackQueue {
 	}
 	
 	@Override
-	public IAudioTrack getNext() {
+	public synchronized IAudioTrack getNext() {
 		return next;
 	}
 	
@@ -353,7 +386,7 @@ public class Playlist implements ITrackQueue {
 	 * @param skip Should be skipped forward or backward
 	 * @return If skip was executed
 	 */
-	public boolean skip(Skip skip) {
+	public synchronized boolean skip(Skip skip) {
 		final Settings settings = MusicPlayerManager.getSettingsManager().getSettings();
 		return first = settings.isShuffle() ? selectRandomTrack() : findNextSong(settings, skip);
 	}
@@ -387,7 +420,7 @@ public class Playlist implements ITrackQueue {
 	 * @return Pair of {@link LoadedTracks} and {@link IAudioTrack}. Can't be null, but elements can be null.
 	 */
 	private Pair<LoadedTracks, IAudioTrack> getTrackAtIndex(int index, Function<LoadedTracks, IAudioTrack> function) {
-		if (loadedTracks.isEmpty()) {
+		if (index < 0 || index >= loadedTracks.size()) {
 			return Pair.of(null, null);
 		}
 		final LoadedTracks loadedTrack = loadedTracks.get(index);
@@ -404,7 +437,7 @@ public class Playlist implements ITrackQueue {
 	 * @param loadedTrack {@link LoadedTracks} which must be in this playlist
 	 * @param track {@link IAudioTrack} which must be in the passed loadedTrack
 	 */
-	public void setPlayable(LoadedTracks loadedTrack, IAudioTrack track) {
+	public synchronized void setPlayable(LoadedTracks loadedTrack, IAudioTrack track) {
 		setTracks(loadedTrack, track);
 		first = true;
 	}
@@ -412,7 +445,7 @@ public class Playlist implements ITrackQueue {
 	/**
 	 * Sets the next track to null. So the queue if playing will then be stopped.
 	 */
-	public void setStopable() {
+	public synchronized void setStopable() {
 		nextLoadedTrack = null;
 		next = null;
 	}
@@ -463,11 +496,11 @@ public class Playlist implements ITrackQueue {
 	 * @return The loaded track or null if the index is out of bounds or the {@link LoadedTracks} has an error
 	 */
 	private LoadedTracks getTrackAndValidate(int index) {
-		if (index <= 0 && index >= loadedTracks.size()) {
+		if (index < 0 || index >= loadedTracks.size()) {
 			return null;
 		}
 		final LoadedTracks loadedTrack = loadedTracks.get(index);
-		if (loadedTrack.hasError() || (!loadedTrack.isTrack() && !loadedTrack.isTrackList())) {
+		if (loadedTrack.hasError() || loadedTrack.getFirstTrack() == null) {
 			return null;
 		}
 		return loadedTrack;
@@ -545,10 +578,16 @@ public class Playlist implements ITrackQueue {
 		if (random == null) {
 			random = new Random();
 		}
-		Collections.shuffle(shuffleEntries, random);
-		final Pair<LoadedTracks, IAudioTrack> pair = shuffleEntries.get(random.nextInt(shuffleEntries.size()));
-		nextLoadedTrack = pair.getLeft();
-		next = pair.getRight();
+		if (next != null) {
+			final var fallback = shuffleEntries.get(0);
+			final String current = next.getInfo().getURI();
+			shuffleEntries.removeIf(entry -> entry.getRight() == next
+					|| (current != null && current.equals(entry.getRight().getInfo().getURI())));
+			// When only copies of the current song exist, keep the queue playable.
+			if (shuffleEntries.isEmpty()) shuffleEntries.add(fallback);
+		}
+		final var selected = shuffleEntries.get(random.nextInt(shuffleEntries.size()));
+		setTracks(selected.getLeft(), selected.getRight());
 		return true;
 	}
 }

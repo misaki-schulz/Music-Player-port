@@ -4,6 +4,8 @@ package info.u_team.music_player.musicplayer.settings;
 public enum MusicPlayerLanguage {
 
 	ENGLISH("en_us", "English"),
+	SPANISH("es_es", "Español"),
+	FRENCH("fr_fr", "Français"),
 	GERMAN("de_de", "Deutsch"),
 	JAPANESE("ja_jp", "日本語"),
 	KOREAN("ko_kr", "한국어"),

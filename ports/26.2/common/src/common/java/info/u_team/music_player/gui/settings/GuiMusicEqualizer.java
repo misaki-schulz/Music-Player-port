@@ -1,5 +1,6 @@
 package info.u_team.music_player.gui.settings;
 
+import info.u_team.music_player.gui.ConfirmAction;
 import static info.u_team.music_player.init.MusicPlayerLocalization.getTranslation;
 
 import info.u_team.music_player.gui.BetterScreen;
@@ -58,11 +59,11 @@ public final class GuiMusicEqualizer extends BetterScreen {
 						player.setEqualizerGains(settings.getEqualizerGains());
 					}));
 		}
-		addRenderableWidget(new UButton(left, height - 30, 85, 20, Component.literal(getTranslation("gui.settings.reset")), button -> {
-			settings.resetEqualizer();
-			player.setEqualizerGains(settings.getEqualizerGains());
-			minecraft.gui.setScreen(new GuiMusicEqualizer(previousScreen));
-		}));
+		addRenderableWidget(new UButton(left, height - 30, 85, 20, Component.literal(getTranslation("gui.settings.reset")), button ->
+				ConfirmAction.show("gui.confirm.equalizer", "", () -> {
+					settings.resetEqualizer();
+					player.setEqualizerGains(settings.getEqualizerGains());
+				})));
 	}
 
 	@Override

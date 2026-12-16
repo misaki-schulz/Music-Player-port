@@ -49,6 +49,7 @@ public class GuiControls extends AbstractContainerEventHandler implements Better
 	private final ITrackManager manager;
 	
 	private final ImageToggleButton playButton;
+	private final GuiVolumeSlider volumeSlider;
 	
 	private final GuiMusicProgressBar songProgress;
 	
@@ -132,7 +133,8 @@ public class GuiControls extends AbstractContainerEventHandler implements Better
 		
 		// Volume
 		final int volumeY = width - (70 + (isIngame ? 15 * 2 + 3 : (!isSettings ? 15 + 2 : 1)));
-		final GuiVolumeSlider volumeSlider = addButtonNonDisable(new GuiVolumeSlider(volumeY, 1, 70, 15, Component.nullToEmpty(getTranslation(GUI_CONTROLS_VOLUME) + ": "), Component.nullToEmpty("%"), 0, 200, settings.getVolume(), false, true, slider -> {
+		volumeSlider = addButtonNonDisable(new GuiVolumeSlider(volumeY, 1, 70, 15, Component.nullToEmpty(getTranslation(GUI_CONTROLS_VOLUME) + ": "), Component.nullToEmpty("%"), 0, 200, settings.getVolume(), false, true, slider -> {
+			if (settings.getVolume() == slider.getValueInt()) return;
 			settings.setVolume(slider.getValueInt());
 			MusicPlayerManager.getPlayer().setVolume(settings.getVolume());
 		}));
@@ -169,6 +171,8 @@ public class GuiControls extends AbstractContainerEventHandler implements Better
 	}
 	
 	public void tick() {
+		final int volume = MusicPlayerManager.getSettingsManager().getSettings().getVolume();
+		if (volumeSlider.getValueInt() != volume) volumeSlider.setCurrentValue(volume);
 		if (manager.getCurrentTrack() == null) {
 			disableButtons.forEach(button -> button.active = false);
 		} else {

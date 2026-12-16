@@ -38,11 +38,54 @@ public final class SortingRegression {
 	}
 
 	public static void main(String[] args) throws Exception {
+		info.u_team.music_player.musicplayer.StorageRegression.run();
+		batchAndShuffle();
 		naturalOrder();
 		orderedLoading();
 		playlistSorting();
 		savedMusicFiltering();
 		System.out.println("PASS: natural folder order, async completion/error/cancellation, all six sorts, stable ties, duplicate URIs, serialization/reload, playback and grouped playlists");
+	}
+
+	private static void batchAndShuffle() throws Exception {
+		final Playlist songs = new Playlist("Batch");
+		final var lists = new info.u_team.music_player.musicplayer.playlist.Playlists();
+		lists.add(songs);
+		load(songs);
+		final int before = MusicPlayerManager.writes;
+		int count = songs.addBatch(() -> {
+			songs.add(track("a", "First", "Artist"));
+			songs.add(track("a", "Duplicate", "Artist"));
+			songs.add(track("b", "Second", "Artist"));
+		});
+		check(count == 3 && MusicPlayerManager.writes == before + 1 && songs.getEntrySize() == 3, "one save for batch");
+		check(songs.addBatch(() -> {}) == 0 && MusicPlayerManager.writes == before + 1, "empty import");
+		MusicPlayerManager.failWrites = true;
+		try {
+			check(songs.addBatch(() -> songs.add(track("c", "Third", "Artist"))) == -1, "failed save reported");
+			check(songs.getEntrySize() == 3 && songs.getLoadedTracks().size() == 3, "failed import rolled back");
+		} finally {
+			MusicPlayerManager.failWrites = false;
+		}
+		check(!songs.move(new WrappedObject<>("missing"), -1), "invalid source index");
+		final var first = songs.getFirstTrack();
+		songs.setPlayable(first.getLeft(), first.getRight());
+		info.u_team.music_player.musicplayer.settings.Settings.shuffle = true;
+		try {
+			check(songs.calculateNext(), "first song");
+			for (int i = 0; i < 50; i++) {
+				final String uri = songs.getNext().getInfo().getURI();
+				check(songs.calculateNext() && !uri.equals(songs.getNext().getInfo().getURI()), "no immediate duplicate");
+			}
+		} finally {
+			info.u_team.music_player.musicplayer.settings.Settings.shuffle = false;
+		}
+		lists.setPlaying(songs);
+		lists.setPlayingLock(songs);
+		lists.remove(songs);
+		check(!lists.isPlayingLock() && lists.getPlaying() == null && songs.getNext() == null, "release removed queue");
+		songs.load(() -> { throw new AssertionError("removed playlist restarted"); });
+		System.out.println("PASS: batch, invalid move, shuffle, deletion");
 	}
 
 	private static void savedMusicFiltering() throws Exception {
@@ -263,7 +306,7 @@ public final class SortingRegression {
 			public boolean hasUri() { return true; }
 			public String getUri() { return "https://example.test/playlist"; }
 		};
-        playlist.add(nested);
+		check(playlist.addBatch(() -> playlist.add(nested)) == 3, "nested import counts tracks, not rows");
         lookup.put(nested.getUri(), result(nested.getUri(), null, nested, false));
 		playlist.sort(PlaylistSort.AUTHOR_ASCENDING);
 		check(nested.getTracks().equals(List.of(ten, one, two)), "nested playlist stays grouped and unchanged");

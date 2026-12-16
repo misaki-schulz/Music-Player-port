@@ -16,9 +16,18 @@ public class MusicPlayerClientConstruct {
 		
 		ClientConfig.load();
 		
-		DependencyManager.load();
-		
-		MusicPlayerInitManager.register();
+		try {
+			DependencyManager.load();
+			MusicPlayerInitManager.register();
+		} catch (Exception | LinkageError failure) {
+			try {
+				MusicPlayerManager.shutdown();
+			} catch (Exception | LinkageError cleanup) {
+				failure.addSuppressed(cleanup);
+			}
+			org.apache.logging.log4j.LogManager.getLogger().error("Music Player disabled: audio initialization failed", failure);
+			return;
+		}
 		YoutubeLoginCoordinator.initialize();
 		ready = true;
 	}

@@ -28,7 +28,11 @@ public class MusicPlayerManager {
 	
 	static void setup(ClassLoader classLoader, boolean internalPlaylists) {
 		fixLogLevel(classLoader);
-		generatePlayer(classLoader);
+		try {
+			generatePlayer(classLoader);
+		} catch (ReflectiveOperationException ex) {
+			throw new IllegalStateException("Cannot create audio player", ex);
+		}
 		
 		files.load(internalPlaylists);
 		
@@ -59,18 +63,13 @@ public class MusicPlayerManager {
 		context.updateLoggers();
 	}
 	
-	private static void generatePlayer(ClassLoader classLoader) {
-		try {
-			final Class<?> clazz = Class.forName("info.u_team.music_player.lavaplayer.MusicPlayer", true, classLoader);
-			if (!IMusicPlayer.class.isAssignableFrom(clazz)) {
-				throw new IllegalAccessError("The class " + clazz + " does not implement IMusicPlayer! This should not happen?!");
-			}
-			player = (IMusicPlayer) clazz.getDeclaredConstructor().newInstance();
-			LOGGER.info("Successfully created music player instance");
-		} catch (final Exception ex) {
-			LOGGER.fatal("Cannot create music player instance. This is a serious bug and the mod will not work. Report to the mod authors", ex);
-			System.exit(-1);
+	private static void generatePlayer(ClassLoader classLoader) throws ReflectiveOperationException {
+		final Class<?> clazz = Class.forName("info.u_team.music_player.lavaplayer.MusicPlayer", true, classLoader);
+		if (!IMusicPlayer.class.isAssignableFrom(clazz)) {
+			throw new IllegalStateException("The class " + clazz + " does not implement IMusicPlayer! This should not happen?!");
 		}
+		player = (IMusicPlayer) clazz.getDeclaredConstructor().newInstance();
+		LOGGER.info("Successfully created music player instance");
 	}
 	
 	public static IMusicPlayer getPlayer() {

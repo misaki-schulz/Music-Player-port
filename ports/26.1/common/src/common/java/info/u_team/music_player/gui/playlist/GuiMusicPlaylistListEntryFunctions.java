@@ -1,6 +1,7 @@
 // Modified for Minecraft 26.2 by misaki-schulz; see NOTICE.
 package info.u_team.music_player.gui.playlist;
 
+import info.u_team.music_player.gui.ConfirmAction;
 import info.u_team.music_player.init.MusicPlayerResources;
 import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.musicplayer.playlist.LoadedTracks;
@@ -26,10 +27,11 @@ abstract class GuiMusicPlaylistListEntryFunctions extends GuiMusicPlaylistListEn
 		upButton = addChildren(new ImageButton(0, 0, 20, 10, MusicPlayerResources.TEXTURE_UP));
 		downButton = addChildren(new ImageButton(0, 0, 20, 10, MusicPlayerResources.TEXTURE_DOWN));
 		
-		deleteTrackButton.setPressable(() -> {
-			playlist.remove(uri);
-			guilist.updateAllEntries();
-		});
+		deleteTrackButton.setPressable(() -> ConfirmAction.show("gui.confirm.entry",
+				loadedTrack.getTitle() == null ? uri.get() : loadedTrack.getTitle(), () -> {
+					playlist.remove(uri);
+					guilist.updateAllEntries();
+				}));
 		upButton.setPressable(() -> {
 			playlist.move(uri, 1);
 			

@@ -69,8 +69,8 @@ public class GuiScenario {
                     log("AUDIO ORIGIN "+audioOrigin);
                     pass("Release JAR and packed audio libraries loaded");
                 }
-                setScreen(mc,type("info.u_team.music_player.gui.GuiMusicPlayer").getConstructor().newInstance());
-                pass("Main GUI opens");phase++;return;
+                checkPlayerKeys(mc);
+                phase++;return;
             }
             if(++waitTicks>100)throw new AssertionError("Step timed out: "+phase);
             switch(phase){
@@ -87,15 +87,34 @@ public class GuiScenario {
                     snapshot(mc,"playlist-empty");click(mc,get(s,"addTracksButton"));expectScreen(screen(mc),"GuiMusicSearch");pass("Add tracks button");next();
                 }
                 case 4 -> {
-                    snapshot(mc,"search-empty");Object before=get(s,"searchProvider");clickAt(mc,22,88);require(!Objects.equals(before,get(s,"searchProvider")),"Search provider button unchanged");
+                    snapshot(mc,"search-empty");require(!(Boolean)get(get(s,"addAllButton"),"active"),"Empty Add all enabled");Object before=get(s,"searchProvider");clickAt(mc,22,88);require(!Objects.equals(before,get(s,"searchProvider")),"Search provider button unchanged");
                     pass("Search provider toggle");submit(mc,s,root.getParent().resolve("fixture.wav").toString());next();
                 }
-                case 5 -> {if(!loaded(s,"Local WAV"))return;snapshot(mc,"local-track-loaded");click(mc,get(s,"addAllButton"));require((Integer)call(playlist,"getEntrySize")==1,"Add all did not add local track");pass("Add all button");next();}
-                case 6 -> {submit(mc,s,Files.readString(root.getParent().resolve("http-url.txt")).trim());next();}
+                case 5 -> {
+                    if(!loaded(s,"Local WAV"))return;
+                    snapshot(mc,"local-track-loaded");
+                    Object add=get(children(get(s,"searchList")).get(0),"addTrackButton");
+                    click(mc,add);
+                    require(!(Boolean)get(add,"active"),"Added track still has an active plus");
+                    require(!(Boolean)get(get(s,"addAllButton"),"active"),"Add all still enabled after saving the only row");
+                    clickAt(mc,number(call(add,"getX"))+10,number(call(add,"getY"))+10,false);
+                    require((Integer)call(playlist,"getEntrySize")==1,"Repeated click added a duplicate");
+                    pass("Individual add disables repeated clicks");next();
+                }
+                case 6 -> {
+                    snapshot(mc,"track-added-checkmark");
+                    String url=Files.readString(root.getParent().resolve("http-url.txt")).trim();
+                    call(get(s,"urlField"),"setValue",url);
+                    require(children(get(s,"searchList")).isEmpty(),"New link retained previous search results");
+                    click(mc,get(s,"addAllButton"));
+                    next();
+                }
                 case 7 -> {
                     if(!loaded(s,"HTTP WAV"))return;snapshot(mc,"http-track-loaded");
-                    click(mc,get(children(get(s,"searchList")).get(0),"addTrackButton"));
-                    require((Integer)call(playlist,"getEntrySize")==2,"Add track row did not add HTTP track");pass("Add individual track button");next();
+                    require((Integer)call(playlist,"getEntrySize")==2,"Direct link was not added exactly once");
+                    Object saved=((List<?>)get(playlist,"uris")).get(1);
+                    require(call(saved,"get").equals(Files.readString(root.getParent().resolve("http-url.txt")).trim()),"Stale result added");
+                    pass("Add all imports the pasted link without Enter");next();
                 }
                 case 8 -> {
                     if(Boolean.getBoolean("musicplayer.test.pickers")){
@@ -105,11 +124,15 @@ public class GuiScenario {
                             click(mc,children(s).get(2));pickerStage++;waitTicks=0;return;
                         }
                         if(pickerStage==1){
-                            if(!loaded(s,"Load file button WAV"))return;click(mc,get(s,"addAllButton"));require((Integer)call(playlist,"getEntrySize")==3,"File chooser track not added");pass("Load file GUI button with fixture chooser reply");
+                            if(!loaded(s,"Load file button WAV"))return;
+                            require(!(Boolean)get(get(children(get(s,"searchList")).get(0),"addTrackButton"),"active"),"Repeated file lost its checkmark");
+                            require(!(Boolean)get(get(s,"addAllButton"),"active"),"Add all allows the same file twice");
+                            require((Integer)call(playlist,"getEntrySize")==2,"Repeated file duplicated");
+                            pass("File chooser recognizes a saved track");
                             click(mc,children(s).get(3));pickerStage++;waitTicks=0;return;
                         }
                         if(pickerStage==2){
-                            if(!loaded(s,"Load folder WAV files",2))return;click(mc,get(s,"addAllButton"));require((Integer)call(playlist,"getEntrySize")==5,"Folder chooser tracks not added");pass("Load folder GUI button with fixture chooser reply");snapshot(mc,"folder-track-results");pickerStage++;
+                            if(!loaded(s,"Load folder WAV files",2))return;click(mc,get(s,"addAllButton"));require((Integer)call(playlist,"getEntrySize")==4,"Folder chooser tracks not added");pass("Load folder GUI button with fixture chooser reply");snapshot(mc,"folder-track-results");pickerStage++;
                         }
                     }
                     clickAt(mc,8,8);expectScreen(screen(mc),"GuiMusicPlaylist");pass("Search back button");next();
@@ -168,16 +191,21 @@ public class GuiScenario {
                         require(((float[])call(settings,"getEqualizerGains"))[i]!=0,"Equalizer band "+i+" did not react to click");pass("Equalizer band slider "+i);
                     }next();
                 }
-                case 19 -> {click(mc,children(s).get(children(s).size()-1));expectScreen(screen(mc),"GuiMusicEqualizer");float[] gains=(float[])call(settings,"getEqualizerGains");for(float f:gains)require(f==0,"Equalizer reset left nonzero gain");pass("Equalizer reset button");next();}
+                case 19 -> {click(mc,children(s).get(children(s).size()-1));answerDialog(mc,true);expectScreen(screen(mc),"GuiMusicEqualizer");float[] gains=(float[])call(settings,"getEqualizerGains");for(float f:gains)require(f==0,"Equalizer reset left nonzero gain");pass("Equalizer reset button");next();}
                 case 20 -> {click(mc,children(s).get(0));expectScreen(screen(mc),"GuiMusicPlayerSettings");pass("Equalizer back button");next();}
                 case 21 -> {clickAt(mc,8,8);expectScreen(screen(mc),"GuiMusicPlaylist");pass("Settings back button");next();}
                 case 22 -> {
                     Object list=get(s,"trackList");List<?> entries=children(list);
                     if(rowStage==0){snapshot(mc,"playlist-after-settings");movedUri=get(entries.get(0),"uri");click(mc,get(entries.get(0),"downButton"));pass("Track row move-down button");rowStage++;waitTicks=0;return;}
                     if(rowStage==1){require(movedUri==get(entries.get(1),"uri"),"Move-down did not reorder track");click(mc,get(entries.get(1),"upButton"));pass("Track row move-up button");rowStage++;waitTicks=0;return;}
-                    if(rowStage==2){require(movedUri==get(entries.get(0),"uri"),"Move-up did not restore track order");click(mc,get(entries.get(0),"deleteTrackButton"));require((Integer)call(playlist,"getEntrySize")==4,"Delete track row did not remove track");pass("Delete track row button");rowStage++;waitTicks=0;return;}
+                    if(rowStage==2){require(movedUri==get(entries.get(0),"uri"),"Move-up did not restore track order");click(mc,get(entries.get(0),"deleteTrackButton"));
+                        answerDialog(mc,false);
+                        require((Integer)call(playlist,"getEntrySize")==4,"Cancel removed a track");
+                        click(mc,get(children(get(screen(mc),"trackList")).get(0),"deleteTrackButton"));
+                        answerDialog(mc,true);
+                        require((Integer)call(playlist,"getEntrySize")==3,"Delete track row did not remove track");pass("Delete track row button");rowStage++;waitTicks=0;return;}
                     if(rowStage==3){Object filter=get(s,"trackFilterField");click(mc,filter);String query=entries.stream().anyMatch(e->{try{return call(get(e,"uri"),"get").toString().contains("track10.wav");}catch(Exception x){throw new RuntimeException(x);}})?"track10.wav":"track2.wav";call(filter,"setValue",query);require(children(list).size()==1,"Track search field did not filter folder track");pass("Track list search field");rowStage++;waitTicks=0;return;}
-                    call(get(s,"trackFilterField"),"setValue","");require(children(list).size()==4,"Clearing track filter did not restore rows");
+                    call(get(s,"trackFilterField"),"setValue","");require(children(list).size()==3,"Clearing track filter did not restore rows");
                     clickAt(mc,8,8);expectScreen(screen(mc),"GuiMusicPlayer");pass("Playlist back button");next();
                 }
                 case 23 -> {
@@ -188,7 +216,13 @@ public class GuiScenario {
                     if(playlistStage==2){if(!(Boolean)get(play,"active"))return;click(mc,play);require(call(playlists,"getPlaying")==null,"Playlist stop button failed");pass("Playlist row stop button");playlistStage++;waitTicks=0;return;}
                     if(playlistStage==3){Object filter=get(s,"playlistFilterField");click(mc,filter);call(filter,"setValue","no such GUI playlist");require(children(list).isEmpty(),"Playlist search field did not filter rows");call(filter,"setValue","");require(children(list).size()==1,"Clearing playlist filter did not restore row");pass("Playlist list search field");
                     playlistStage++;waitTicks=0;return;}
-                    click(mc,get(children(list).get(0),"deletePlaylistButton"));require(children(list).isEmpty(),"Delete playlist did not remove row");pass("Delete test playlist button");next();
+                    click(mc,get(children(list).get(0),"deletePlaylistButton"));
+                    answerDialog(mc,false);
+                    Object restored=get(screen(mc),"playlistsList");
+                    require(children(restored).size()==1,"Cancel removed a playlist");
+                    click(mc,get(children(restored).get(0),"deletePlaylistButton"));
+                    answerDialog(mc,true);
+                    require(children(get(screen(mc),"playlistsList")).isEmpty(),"Delete playlist did not remove row");pass("Delete test playlist button");next();
                 }
                 case 24 -> {snapshot(mc,"main-after-delete");Files.writeString(root.resolve("gui-result.txt"),"PASS\n"+String.join("\n",checks)+"\nOS chooser UI not tested; fixture chooser replies exercised the real file/folder GUI callbacks. Authenticated network providers not tested.\n");next();}
                 case 25 -> {finished=true;call(mc,"stop");}
@@ -197,6 +231,41 @@ public class GuiScenario {
         }catch(Throwable e){fail(e);try{call(mc,"stop");}catch(Exception ignored){}}
     }
     static void next(){phase++;waitTicks=0;}
+    static void checkPlayerKeys(Object mc)throws Exception{
+        Map<String,Object> actions=new HashMap<>();
+        for(Object mapping:(Object[])get(get(mc,"options"),"keyMappings")){
+            String id=(String)call(mapping,"getName");
+            if(id.startsWith("key.musicplayer."))require(actions.put(id,mapping)==null,"Duplicate control: "+id);
+        }
+        for(String id:List.of("open","pause","skip.forward","skip.back","stop","volume.up","volume.down")){
+            require(actions.containsKey("key.musicplayer."+id),"Missing Minecraft key binding: "+id);
+        }
+        pass("Seven Music Player actions in Minecraft controls");
+        Object open=actions.get("key.musicplayer.open");
+        Object forward=actions.get("key.musicplayer.skip.forward");
+        Class<?> mapping=type("net.minecraft.client.KeyMapping");
+        Object original=call(open,"getDefaultKey");
+        Object alternate=call(forward,"getDefaultKey");
+        require((Boolean)call(open,"isDefault") && (Boolean)call(forward,"isDefault"),"Expected fresh default bindings");
+        try{
+            call(forward,"setKey",original);
+            call(open,"setKey",alternate);
+            call(mapping,"resetMapping");
+            call(mapping,"click",alternate);
+            call(type("info.u_team.music_player.init.MusicPlayerEventHandler"),"onKeyInput");
+            expectScreen(screen(mc),"GuiMusicPlayer");
+            pass("Rebound menu action opens the player");
+        }finally{
+            call(open,"setKey",original);
+            call(forward,"setKey",alternate);
+            call(mapping,"resetMapping");
+        }
+    }
+    static void answerDialog(Object mc,boolean accept)throws Exception{
+        Object dialog=screen(mc);
+        expectScreen(dialog,"ConfirmScreen");
+        click(mc,children(dialog).get(accept?0:1));
+    }
     static void expectScreen(Object s,String name){require(s!=null&&s.getClass().getSimpleName().equals(name),"Expected "+name+", got "+(s==null?null:s.getClass().getName()));}
     static void require(boolean b,String s){if(!b)throw new AssertionError(s);}
     static void pass(String s){checks.add(s);log("PASS "+s);}
