@@ -391,10 +391,16 @@ public class GuiScenario {
     static void answerDialog(Object mc,boolean accept)throws Exception{
         Object dialog=screen(mc);
         expectScreen(dialog,"ConfirmScreen");
-        Object button;
-        try{button=get(dialog,accept?"yesButton":"noButton");}
-        catch(NoSuchFieldException older){button=children(dialog).get(accept?0:1);}
-        click(mc,button);
+        // On 1.20/1.21 yesButton and noButton hold labels. On 26.4 they hold widgets.
+        Class<?> buttonType=type("net.minecraft.client.gui.components.Button");
+        Object target=null;
+        try{target=get(dialog,accept?"yesButton":"noButton");}catch(NoSuchFieldException ignored){}
+        if(!buttonType.isInstance(target)){
+            List<?> buttons=children(dialog).stream().filter(buttonType::isInstance).toList();
+            require(buttons.size()==2,"Expected two confirmation actions");
+            target=buttons.get(accept?0:1);
+        }
+        click(mc,target);
     }
     static void expectScreen(Object s,String name){require(s!=null&&s.getClass().getSimpleName().equals(name),"Expected "+name+", got "+(s==null?null:s.getClass().getName()));}
     static void require(boolean b,String s){if(!b)throw new AssertionError(s);}
