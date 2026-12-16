@@ -104,7 +104,7 @@ try:
                  '--init-script',str(SOURCE/'client-test.init.gradle'),'--no-daemon','--max-workers=1',
                  '-Dorg.gradle.jvmargs=-Xmx1200m -Dfile.encoding=UTF-8','--console=plain']
         # cmd preserves dotted -P versions on Windows.
-        command=['cmd.exe','/d','/c',str(PORTS/target['group']/'gradlew.bat'),*command]
+        command=(['cmd.exe','/d','/c','gradlew.bat'] if os.name=='nt' else ['sh','./gradlew'])+command
         env=dict(os.environ)
         env['JAVA_HOME']=str(find_jdk(21 if loader=='forge' and mc!='1.20.1' and not forge7 else 25))
         logfile=HERE/(key+'-client.log')
@@ -113,7 +113,8 @@ try:
             process=subprocess.Popen(command,cwd=PORTS/target['group'],env=env,stdout=f,stderr=subprocess.STDOUT)
             try:exitcode=process.wait(timeout=900)
             except subprocess.TimeoutExpired:
-                subprocess.run(['taskkill','/PID',str(process.pid),'/T','/F'],capture_output=True)
+                if os.name!='nt':process.kill();process.wait()
+                else:subprocess.run(['taskkill','/PID',str(process.pid),'/T','/F'],capture_output=True)
                 exitcode=-1
         report=game/'gui-result.txt'
         error=game/'gui-error.txt'

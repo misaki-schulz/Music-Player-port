@@ -1,0 +1,77 @@
+name: Minecraft client checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {loader: fabric, mc: '26.4'}
+          - {loader: forge, mc: '26.4'}
+          - {loader: neoforge, mc: '26.4'}
+          - {loader: forge, mc: '1.20.1'}
+          - {loader: fabric, mc: '1.21.1'}
+          - {loader: neoforge, mc: '1.21.1'}
+    name: ${{ matrix.loader }}-${{ matrix.mc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare test client
+        env:
+          LOADER: ${{ matrix.loader }}
+          MC: ${{ matrix.mc }}
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME_21_X64,$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
+          export MUSICPLAYER_JAVA17_HOME="$JAVA_HOME_17_X64" MUSICPLAYER_JAVA21_HOME="$JAVA_HOME_21_X64" MUSICPLAYER_JAVA25_HOME="$JAVA_HOME_25_X64"
+          python3 -B ports/ci_build.py build --job "$LOADER-$MC" 2>&1 | tail -50
+          for lib in asm asm-tree; do
+            dir="$RUNNER_TEMP/probe-asm/$lib/9.10.1"
+            mkdir -p "$dir"
+            curl --retry 3 -fsSL "https://repo.maven.apache.org/maven2/org/ow2/asm/$lib/9.10.1/$lib-9.10.1.jar" -o "$dir/$lib.jar"
+          done
+          PROBE_ASM_DIR="$RUNNER_TEMP/probe-asm" python3 -B ports/client-gui/build_agent.py
+        shell: bash
+      - name: Run Minecraft with a virtual display and audio sink
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEO_DRIVER: x11
+          LOADER: ${{ matrix.loader }}
+          MC: ${{ matrix.mc }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers pulseaudio libasound2-plugins
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=musicplayer
+          pactl set-default-sink musicplayer
+          printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > ~/.asoundrc
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B ports/client-gui/run_matrix.py --no-build --loader "$LOADER" --version "$MC" || {
+            tail -100 .cache/client-tests/*-client.log
+            cat .cache/client-tests/*/gui-error.txt
+            exit 1
+          }
+          cat .cache/client-tests/*/gui-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-${{ matrix.loader }}-${{ matrix.mc }}
+          include-hidden-files: true
+          path: |
+            .cache/client-tests/*-client.log
+            .cache/client-tests/*/gui*.txt
+            .cache/client-tests/*/gui.log
+            .cache/client-tests/*/screenshots/*.png
+            .cache/client-tests/matrix-results.json
+          retention-days: 7

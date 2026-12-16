@@ -14,6 +14,7 @@ if os.name=='nt':java_candidates+=list(Path(os.environ.get('ProgramFiles',r'C:\P
 javac=next((p/'bin'/('javac.exe' if os.name=='nt' else 'javac') for p in java_candidates if (p/'bin'/('javac.exe' if os.name=='nt' else 'javac')).exists()),None)
 if javac is None:raise SystemExit('Install a JDK 17+ or set JAVA_HOME')
 cache=Path.home()/'.gradle/caches/modules-2/files-2.1/org.ow2.asm'
+cache=Path(os.environ.get('PROBE_ASM_DIR',cache))
 jars=[next((cache/p/'9.10.1').rglob('*.jar')) for p in ['asm','asm-tree']]
 subprocess.run([str(javac),'--release','17','-cp',os.pathsep.join(map(str,jars)),
  '-d',str(here/'classes'),str(source/'GuiScenario.java'),str(source/'PickerFixture.java')],check=True)
@@ -30,4 +31,5 @@ with zipfile.ZipFile(here/'client-probe-v2.jar') as packed,zipfile.ZipFile(here/
   if not name.startswith('org/'):out.writestr(name,packed.read(name))
 folder=here/'fixture-folder';folder.mkdir(exist_ok=True)
 for name in ['track2.wav','track10.wav']:(folder/name).write_bytes((here/'fixture.wav').read_bytes())
+(folder/'ignore-me.txt').write_text('Not an audio file')
 print('Built deterministic GUI scenario agent')
