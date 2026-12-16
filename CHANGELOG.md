@@ -1,5 +1,12 @@
 # Changelog
 
+## port.12 — 2026-12-17
+
+- Updated the mod version and release JAR names to port.12; packaged builds go to `dist/port.12/`.
+- Improved track search and importing, including direct link imports and filtering folder imports to audio files.
+- Updated playlist and settings storage, player controls, and confirmation dialogs.
+- Added French and Spanish translations and updated the existing translations.
+
 ## port.11.1 — 2026-11-26
 
 - Fixed YouTube tracks failing to start or being skipped with `a.addOnDisposeCallback is not a function` after YouTube player changes.
