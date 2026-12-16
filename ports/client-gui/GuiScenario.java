@@ -10,8 +10,8 @@ public class GuiScenario {
     static Path root;
     static Class<?> mcClass;
     static ClassLoader loader;
-    static volatile boolean finished;
-    static int attempts, phase, waitTicks, playbackStage, pickerStage, rowStage, playlistStage;
+    static volatile boolean finished,trackCancelled,playlistCancelled;
+    static int linkStage,languageStage,attempts, phase, waitTicks, playbackStage, pickerStage, rowStage, playlistStage;
     static Object playlist, settings, movedUri;
     static final List<String> checks = new ArrayList<>();
     static final AtomicBoolean pending = new AtomicBoolean();
@@ -76,12 +76,19 @@ public class GuiScenario {
             switch(phase){
                 case 1 -> {
                     expectScreen(s,"GuiMusicPlayer");snapshot(mc,"main");
-                    call(get(s,"namePlaylistField"),"setValue","GUI smoke test");
+                    List<?> recovered=children(get(s,"playlistsList"));
+                    require(recovered.size()==1 && "Recovered playlist".equals(call(call(recovered.get(0),"getPlaylist"),"getName")),"Backup playlist not restored");
+                    require(number(call(settings,"getOverlayScale"))==1.25 && number(call(settings,"getVolume"))==0,"Backup settings not restored");
+                    require(savedPlaylist().contains("Recovered playlist"),"Recovered list not persisted");
+                    pass("Damaged settings and compressed playlists recovered from backups");
+                    click(mc,get(recovered.get(0),"deletePlaylistButton"));answerDialog(mc,true);
+                    s=screen(mc);
+                    call(get(s,"namePlaylistField"),"setValue","Very long playlist • Проверка длинного названия — música et chansons 0123456789012345678901234567890123456789");
                     clickAt(mc,number(get(s,"width"))-30,70);
                     List<?> entries=children(get(s,"playlistsList"));require(entries.size()==1,"Create playlist button did not add one playlist");
                     playlist=call(entries.get(0),"getPlaylist");pass("Create playlist button");next();
                 }
-                case 2 -> {click(mc,get(children(get(s,"playlistsList")).get(0),"openPlaylistButton"));expectScreen(screen(mc),"GuiMusicPlaylist");pass("Open playlist row button");next();}
+                case 2 -> {snapshot(mc,"long-name");click(mc,get(children(get(s,"playlistsList")).get(0),"openPlaylistButton"));expectScreen(screen(mc),"GuiMusicPlaylist");pass("Open playlist row button");next();}
                 case 3 -> {
                     if(!(Boolean)call(playlist,"isLoaded"))return;
                     snapshot(mc,"playlist-empty");click(mc,get(s,"addTracksButton"));expectScreen(screen(mc),"GuiMusicSearch");pass("Add tracks button");next();
@@ -104,7 +111,7 @@ public class GuiScenario {
                 case 6 -> {
                     snapshot(mc,"track-added-checkmark");
                     String url=Files.readString(root.getParent().resolve("http-url.txt")).trim();
-                    call(get(s,"urlField"),"setValue",url);
+                    call(get(s,"urlField"),"setValue","  "+url+"  ");
                     require(children(get(s,"searchList")).isEmpty(),"New link retained previous search results");
                     click(mc,get(s,"addAllButton"));
                     next();
@@ -114,11 +121,25 @@ public class GuiScenario {
                     require((Integer)call(playlist,"getEntrySize")==2,"Direct link was not added exactly once");
                     Object saved=((List<?>)get(playlist,"uris")).get(1);
                     require(call(saved,"get").equals(Files.readString(root.getParent().resolve("http-url.txt")).trim()),"Stale result added");
-                    pass("Add all imports the pasted link without Enter");next();
+                    String url=Files.readString(root.getParent().resolve("http-url.txt")).trim();
+                    if(linkStage==0){
+                        pass("Add all imports the pasted link without Enter");
+                        call(get(s,"searchField"),"setValue"," "+url+" ");
+                        click(mc,get(s,"addAllButton"));linkStage++;waitTicks=0;return;
+                    }
+                    require(!(Boolean)get(get(s,"addAllButton"),"active"),"Duplicate link still enabled");
+                    pass("Search field link with spaces cannot duplicate the URL field import");
+                    call(get(s,"urlField"),"setValue",url.replace("fixture.wav","missing.wav"));
+                    click(mc,get(s,"addAllButton"));next();
                 }
                 case 8 -> {
                     if(Boolean.getBoolean("musicplayer.test.pickers")){
                         if(pickerStage==0){
+                            if((Boolean)call(get(s,"trackLoader"),"isLoading"))return;
+                            require(((String)call(get(s,"urlField"),"getValue")).endsWith("/missing.wav"),"Failed URL lost");
+                            require((Boolean)get(get(s,"addAllButton"),"active") && get(s,"information")!=null,"Failure cannot be retried");
+                            require((Integer)call(playlist,"getEntrySize")==2 && !savedPlaylist().contains("missing.wav"),"Failed import changed playlist");
+                            snapshot(mc,"failed-link");pass("HTTP 404 keeps link and retry action without saving a broken track");
                             boolean sdl=false;try{type("org.lwjgl.sdl.SDLDialog");sdl=true;}catch(ClassNotFoundException ignored){type("org.lwjgl.util.tinyfd.TinyFileDialogs");}
                             require(sdl?PickerFixture.sdlReady:PickerFixture.tinyReady,"OS chooser fixture hook is missing; refusing to open a native dialog");
                             click(mc,children(s).get(2));pickerStage++;waitTicks=0;return;
@@ -132,7 +153,26 @@ public class GuiScenario {
                             click(mc,children(s).get(3));pickerStage++;waitTicks=0;return;
                         }
                         if(pickerStage==2){
-                            if(!loaded(s,"Load folder WAV files",2))return;click(mc,get(s,"addAllButton"));require((Integer)call(playlist,"getEntrySize")==4,"Folder chooser tracks not added");pass("Load folder GUI button with fixture chooser reply");snapshot(mc,"folder-track-results");pickerStage++;
+                            if(!loaded(s,"Load folder WAV files",2))return;
+                            require((Integer)get(s,"failedLoads")==0,"Non-audio file was sent to decoder");
+                            Object addAll=get(s,"addAllButton");
+                            Path backup=root.resolve("config/musicplayer/playlist.json.gz.bak");
+                            Path original=Files.move(backup,backup.resolveSibling("preserved.bak"));
+                            String before=savedPlaylist();
+                            try {
+                                Files.createDirectory(backup);
+                                Files.writeString(backup.resolve("block"),"force failed save");
+                                click(mc,addAll);
+                                require((Integer)call(playlist,"getEntrySize")==2 && before.equals(savedPlaylist()),"Failed save left partial batch");
+                                require((Boolean)get(addAll,"active") && get(s,"information")!=null,"Cannot retry failed batch");
+                            } finally {
+                                Files.deleteIfExists(backup.resolve("block"));Files.delete(backup);Files.move(original,backup);
+                            }
+                            pass("Failed playlist save rolls back the whole batch and permits retry");
+                            click(mc,addAll);
+                            String saved=savedPlaylist();
+                            require(saved.contains("track2.wav") && saved.indexOf("track10.wav")>saved.indexOf("track2.wav") && !saved.contains("ignore-me"),"Folder order/filter broken");
+                            pass("Saved folder contains only audio in natural order");require((Integer)call(playlist,"getEntrySize")==4,"Folder chooser tracks not added");pass("Load folder GUI button with fixture chooser reply");snapshot(mc,"folder-track-results");pickerStage++;
                         }
                     }
                     clickAt(mc,8,8);expectScreen(screen(mc),"GuiMusicPlaylist");pass("Search back button");next();
@@ -182,7 +222,18 @@ public class GuiScenario {
                     clickAt(mc,25,203,false);Object selected=call(devices,"getSelected");require(selected!=null&&Objects.equals(call(settings,"getMixer"),call(selected,"getMixerName")),"Audio device row not selected");pass("Audio device row selection");
                     Object lang=call(settings,"getLanguage");clickAt(mc,25,160);require(!lang.equals(call(settings,"getLanguage")),"Language button unchanged");pass("Language button");next();
                 }
-                case 16 -> {clickAt(mc,number(get(s,"width"))-60,182);expectScreen(screen(mc),"GuiMusicEqualizer");pass("Equalizer screen button");next();}
+                case 16 -> {
+                    String language=call(settings,"getLanguage").toString();
+                    String label=switch(language){case "SPANISH"->"Idioma";case "FRENCH"->"Langue";case "RUSSIAN"->"Язык";default->null;};
+                    if(label!=null){
+                        String translated=(String)call(type("info.u_team.music_player.init.MusicPlayerLocalization"),"getTranslation","gui.settings.language",new Object[0]);
+                        require(label.equals(translated),"Wrong language label: "+translated);
+                        require(Files.readString(root.resolve("config/musicplayer/settings.json")).contains(language),"Language not saved");
+                        snapshot(mc,"settings-"+language);pass("Translated and saved "+language);
+                    }
+                    if(languageStage++<6){clickAt(mc,25,160);return;}
+                    require("RUSSIAN".equals(language),"Missing language in cycle");
+                    clickAt(mc,number(get(s,"width"))-60,182);expectScreen(screen(mc),"GuiMusicEqualizer");pass("Equalizer screen button");next();}
                 case 17 -> {snapshot(mc,"equalizer");boolean b=(Boolean)call(settings,"isEqualizerEnabled");click(mc,children(s).get(1));require(b!=(Boolean)call(settings,"isEqualizerEnabled"),"Equalizer toggle unchanged");pass("Equalizer toggle");next();}
                 case 18 -> {
                     boolean b=(Boolean)call(settings,"isBassBoostEnabled");click(mc,children(s).get(2));require(b!=(Boolean)call(settings,"isBassBoostEnabled"),"Bass toggle unchanged");pass("Bass toggle");
@@ -191,16 +242,20 @@ public class GuiScenario {
                         require(((float[])call(settings,"getEqualizerGains"))[i]!=0,"Equalizer band "+i+" did not react to click");pass("Equalizer band slider "+i);
                     }next();
                 }
-                case 19 -> {click(mc,children(s).get(children(s).size()-1));answerDialog(mc,true);expectScreen(screen(mc),"GuiMusicEqualizer");float[] gains=(float[])call(settings,"getEqualizerGains");for(float f:gains)require(f==0,"Equalizer reset left nonzero gain");pass("Equalizer reset button");next();}
+                case 19 -> {
+                    click(mc,children(s).get(children(s).size()-1));answerDialog(mc,false);
+                    for(float gain:(float[])call(settings,"getEqualizerGains"))require(gain!=0,"Cancel reset changed a gain");
+                    pass("Cancelled reset preserves all ten gains");s=screen(mc);click(mc,children(s).get(children(s).size()-1));answerDialog(mc,true);expectScreen(screen(mc),"GuiMusicEqualizer");float[] gains=(float[])call(settings,"getEqualizerGains");for(float f:gains)require(f==0,"Equalizer reset left nonzero gain");pass("Equalizer reset button");next();}
                 case 20 -> {click(mc,children(s).get(0));expectScreen(screen(mc),"GuiMusicPlayerSettings");pass("Equalizer back button");next();}
                 case 21 -> {clickAt(mc,8,8);expectScreen(screen(mc),"GuiMusicPlaylist");pass("Settings back button");next();}
                 case 22 -> {
                     Object list=get(s,"trackList");List<?> entries=children(list);
                     if(rowStage==0){snapshot(mc,"playlist-after-settings");movedUri=get(entries.get(0),"uri");click(mc,get(entries.get(0),"downButton"));pass("Track row move-down button");rowStage++;waitTicks=0;return;}
                     if(rowStage==1){require(movedUri==get(entries.get(1),"uri"),"Move-down did not reorder track");click(mc,get(entries.get(1),"upButton"));pass("Track row move-up button");rowStage++;waitTicks=0;return;}
-                    if(rowStage==2){require(movedUri==get(entries.get(0),"uri"),"Move-up did not restore track order");click(mc,get(entries.get(0),"deleteTrackButton"));
+                    if(rowStage==2){if(!trackCancelled){String before=savedPlaylist();require(movedUri==get(entries.get(0),"uri"),"Move-up did not restore track order");click(mc,get(entries.get(0),"deleteTrackButton"));
                         answerDialog(mc,false);
-                        require((Integer)call(playlist,"getEntrySize")==4,"Cancel removed a track");
+                        require((Integer)call(playlist,"getEntrySize")==4 && before.equals(savedPlaylist()),"Cancel removed a track");
+                        trackCancelled=true;return;}
                         click(mc,get(children(get(screen(mc),"trackList")).get(0),"deleteTrackButton"));
                         answerDialog(mc,true);
                         require((Integer)call(playlist,"getEntrySize")==3,"Delete track row did not remove track");pass("Delete track row button");rowStage++;waitTicks=0;return;}
@@ -216,13 +271,14 @@ public class GuiScenario {
                     if(playlistStage==2){if(!(Boolean)get(play,"active"))return;click(mc,play);require(call(playlists,"getPlaying")==null,"Playlist stop button failed");pass("Playlist row stop button");playlistStage++;waitTicks=0;return;}
                     if(playlistStage==3){Object filter=get(s,"playlistFilterField");click(mc,filter);call(filter,"setValue","no such GUI playlist");require(children(list).isEmpty(),"Playlist search field did not filter rows");call(filter,"setValue","");require(children(list).size()==1,"Clearing playlist filter did not restore row");pass("Playlist list search field");
                     playlistStage++;waitTicks=0;return;}
-                    click(mc,get(children(list).get(0),"deletePlaylistButton"));
+                    if(!playlistCancelled){click(mc,get(children(list).get(0),"deletePlaylistButton"));
                     answerDialog(mc,false);
                     Object restored=get(screen(mc),"playlistsList");
-                    require(children(restored).size()==1,"Cancel removed a playlist");
-                    click(mc,get(children(restored).get(0),"deletePlaylistButton"));
+                    require(savedPlaylist().contains("Very long playlist") && children(restored).size()==1,"Cancel removed a playlist");
+                    playlistCancelled=true;return;}
+                    click(mc,get(children(list).get(0),"deletePlaylistButton"));
                     answerDialog(mc,true);
-                    require(children(get(screen(mc),"playlistsList")).isEmpty(),"Delete playlist did not remove row");pass("Delete test playlist button");next();
+                    require(!savedPlaylist().contains("Very long playlist") && children(get(screen(mc),"playlistsList")).isEmpty(),"Delete playlist did not remove row");pass("Delete test playlist button");next();
                 }
                 case 24 -> {snapshot(mc,"main-after-delete");Files.writeString(root.resolve("gui-result.txt"),"PASS\n"+String.join("\n",checks)+"\nOS chooser UI not tested; fixture chooser replies exercised the real file/folder GUI callbacks. Authenticated network providers not tested.\n");next();}
                 case 25 -> {finished=true;call(mc,"stop");}
@@ -293,7 +349,10 @@ public class GuiScenario {
     static void submit(Object mc,Object s,String value)throws Exception{
         Object edit=get(s,"urlField");click(mc,edit);call(edit,"setValue",value);
         Object current=screen(mc);
-        try{call(current,"keyPressed",257,0,0);}catch(NoSuchMethodException e){Class<?> key=type("net.minecraft.client.input.KeyEvent");Object event=key.getConstructor(int.class,int.class,int.class).newInstance(sdlInput()?40:257,0,0);call(current,"keyPressed",event);}
+        try{call(current,"keyPressed",257,0,0);}catch(NoSuchMethodException e){Class<?> key=type("net.minecraft.client.input.KeyEvent");Object event;
+            try{event=key.getConstructor(int.class,int.class,int.class,boolean.class).newInstance(40,0,0,false);}
+            catch(NoSuchMethodException old){event=key.getConstructor(int.class,int.class,int.class).newInstance(sdlInput()?40:257,0,0);}
+            call(current,"keyPressed",event);}
         log("SUBMITTED track URI "+value);
     }
     static void click(Object mc,Object button)throws Exception{
@@ -313,7 +372,23 @@ public class GuiScenario {
         }
         require(!requireAccepted||accepted,"Screen rejected click at "+x+","+y+" on "+s.getClass().getName());
     }
+    static String savedPlaylist()throws Exception{
+        try(var in=new java.util.zip.GZIPInputStream(Files.newInputStream(root.resolve("config/musicplayer/playlist.json.gz")))){
+            return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
     static void snapshot(Object mc,String name)throws Exception{
+        Object view=screen(mc);
+        var bounds=new ArrayList<java.awt.Rectangle>();
+        for(Object widget:children(view)){
+            if(!type("net.minecraft.client.gui.components.AbstractWidget").isInstance(widget))continue;
+            var box=new java.awt.Rectangle((int)number(call(widget,"getX")),(int)number(call(widget,"getY")),
+                (int)number(call(widget,"getWidth")),(int)number(call(widget,"getHeight")));
+            require(box.x>=0 && box.y>=0 && box.getMaxX()<=number(get(view,"width")) && box.getMaxY()<=number(get(view,"height")),"Offscreen "+name+": "+box);
+            for(var other:bounds)require(!box.intersects(other),"Overlapping controls "+name+": "+box+" / "+other);
+            bounds.add(box);
+        }
+        log("LAYOUT "+name+" controls="+bounds.size());
         Object target=renderTarget(mc);Class<?> cls=type("net.minecraft.client.Screenshot");
         Method selected=null;
         for(Method m:cls.getMethods())if(m.getName().equals("grab")&&Modifier.isStatic(m.getModifiers())&&(selected==null||m.getParameterCount()>selected.getParameterCount()))selected=m;

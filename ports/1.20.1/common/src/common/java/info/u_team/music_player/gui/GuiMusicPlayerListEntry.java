@@ -9,6 +9,7 @@ import static info.u_team.music_player.init.MusicPlayerLocalization.getTranslati
 import org.apache.commons.lang3.tuple.Pair;
 
 import info.u_team.music_player.gui.playlist.GuiMusicPlaylist;
+import info.u_team.music_player.gui.util.GuiTrackUtils;
 import info.u_team.music_player.init.MusicPlayerResources;
 import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.lavaplayer.api.queue.ITrackManager;
@@ -111,7 +112,7 @@ class GuiMusicPlayerListEntry extends BetterScrollableListEntry<GuiMusicPlayerLi
 		if (name.isEmpty()) {
 			name = "\u00A7o" + getTranslation(GUI_PLAYLISTS_NO_NAME);
 		}
-		guiGraphics.drawString(minecraft.font, name, entryX + 5, entryY + 5, playlist.equals(playlists.getPlaying()) ? 0xFF0083FF : 0xFFFFF00F, false);
+		guiGraphics.drawString(minecraft.font, GuiTrackUtils.trimToWith(name, entryWidth - entryX - 75), entryX + 5, entryY + 5, playlist.equals(playlists.getPlaying()) ? 0xFF0083FF : 0xFFFFF00F, false);
 		guiGraphics.drawString(minecraft.font, playlist.getEntrySize() + " " + getTranslation(playlist.getEntrySize() > 1 ? GUI_PLAYLISTS_ENTRIES : GUI_PLAYLISTS_ENTRY), entryX + 5, entryY + 30, 0xFFFFFFFF, false);
 		
 		playPlaylistButton.active = !playlists.isPlayingLock();

@@ -74,8 +74,12 @@ try:
         for file in ['gui-result.txt','gui-error.txt','gui.log']:(game/file).unlink(missing_ok=True)
         (game/'config/musicplayer').mkdir(parents=True,exist_ok=True)
         (game/'config/musicplayer.json').write_text('{"internalPlaylists":true}',encoding='utf-8')
-        (game/'config/musicplayer/settings.json').write_text('{"volume":0}',encoding='utf-8')
-        with gzip.open(game/'config/musicplayer/playlist.json.gz','wt',encoding='utf-8') as f:f.write('{"playlists":[]}')
+        data=game/'config/musicplayer'
+        (data/'settings.json').write_text('{',encoding='utf-8')
+        (data/'settings.json.bak').write_text('{"volume":0,"overlayScale":1.25}',encoding='utf-8')
+        (data/'playlist.json.gz').write_bytes(b'truncated')
+        with gzip.open(data/'playlist.json.gz.bak','wt',encoding='utf-8') as f:
+            json.dump({"playlists":[{"name":"Recovered playlist","uris":[]}]},f)
         (game/'options.txt').write_text('onboardAccessibility:false\nlang:en_us\nguiScale:2\nfullscreen:false\n',encoding='utf-8')
         print('START',key,flush=True)
         if not args.no_build:

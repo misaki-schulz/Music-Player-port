@@ -35,7 +35,8 @@ public class GuiMusicPlayer extends BetterScreen {
 	protected void init() {
 		addRenderableWidget(new ImageButton(1, 1, 15, 15, MusicPlayerResources.TEXTURE_BACK, button -> minecraft.setScreen(null)));
 		
-		namePlaylistField = new EditBox(font, 100, 60, width - 150, 20, Component.nullToEmpty(null));
+		final int nameX = Math.min(width - 120, Math.max(100, 26 + font.width(getTranslation(GUI_CREATE_PLAYLIST_ADD_LIST))));
+		namePlaylistField = new EditBox(font, nameX, 60, width - nameX - 50, 20, Component.nullToEmpty(null));
 		namePlaylistField.setMaxLength(500);
 		addWidget(namePlaylistField);
 		

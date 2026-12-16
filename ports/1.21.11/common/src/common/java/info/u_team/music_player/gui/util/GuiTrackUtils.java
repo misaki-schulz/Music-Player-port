@@ -21,11 +21,10 @@ public final class GuiTrackUtils {
 	private static final Minecraft MINECRAFT = Minecraft.getInstance();
 	
 	public static String trimToWith(String string, int width) {
-		String newString = MINECRAFT.font.plainSubstrByWidth(string, width);
-		if (!newString.equals(string)) {
-			newString += "...";
-		}
-		return newString;
+		if (string == null) return "";
+		if (MINECRAFT.font.width(string) <= width) return string;
+		final int available = width - MINECRAFT.font.width("...");
+		return available <= 0 ? "" : MINECRAFT.font.plainSubstrByWidth(string, available) + "...";
 	}
 	
 	public static void addTrackInfo(GuiGraphics guiGraphics, IAudioTrack track, int x, int y, int entryWidth, int leftMargin, int titleColor) {
@@ -33,7 +32,13 @@ public final class GuiTrackUtils {
 		
 		final IAudioTrackInfo info = track.getInfo();
 		
-		final String title = trimToWith(info.getFixedTitle(), textSize);
+		String display = info.getFixedTitle();
+		// A local track without tags uses its full path as the title.
+		if (display != null && display.equals(info.getURI()) && !display.contains("://")) {
+			final int slash = Math.max(display.lastIndexOf('/'), display.lastIndexOf((char) 92));
+			if (slash >= 0 && slash + 1 < display.length()) display = display.substring(slash + 1);
+		}
+		final String title = trimToWith(display, textSize);
 		final String author = trimToWith(info.getFixedAuthor(), textSize);
 		final String duration = getFormattedDuration(track);
 		
