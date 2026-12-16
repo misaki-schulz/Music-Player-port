@@ -1,13 +1,7 @@
-# Music Player port.12 for Minecraft 1.20.1
+# Music Player port.12.2 for Minecraft 1.20.1
 
-This Fabric profile requires Java 17, Fabric Loader 0.19.5 or newer, and the Fabric API listed for your Minecraft version in the [build matrix](../README.md).
-
-From the repository root, run this command to build and package the profile.
+Only [Forge 1.20.1](../forge-1.20.1) uses these shared sources and audio modules.
 
 ```bash
-python ports/release_cli.py --group 1.20.1
+python ports/loader_cli.py --loader forge --version 1.20.1
 ```
-
-The packaged JAR is written to `dist/port.12/`. See the [project README](../../README.md) for installation and the [changelog](CHANGELOG.md) for release history.
-
-[License](LICENSE) · [Third-party licenses](THIRD_PARTY_LICENSES)

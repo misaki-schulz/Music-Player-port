@@ -21,7 +21,7 @@ for target in TARGETS:
 
 def inspect(target: dict) -> tuple[Path, dict]:
     mc, loader = target['minecraft'], target['loader']
-    version = f'2.7.4.384+mc{mc}.port.12'
+    version = f'2.7.4.384+mc{mc}.port.12.2'
     path = PORTS / target['group'] / 'build' / mc / 'libs' / f'music_player-{loader}-{mc}-{version}.jar'
     legacy = loader == 'forge' or mc == '1.20.1'
     meta_path = 'META-INF/mods.toml' if legacy else 'META-INF/neoforge.mods.toml'
@@ -124,7 +124,7 @@ def build_group(package_group: str, targets: list[dict]) -> tuple[Path, dict]:
 
         metadata = first.read(metadata_name).decode('utf-8')
         group_name = package_group.removeprefix(f'{targets[0]["loader"]}-')
-        group_version = f'2.7.4.384+mc{group_name}.port.12'
+        group_version = f'2.7.4.384+mc{group_name}.port.12.2'
         metadata = re.sub(r'(?m)^version="[^"]+"$', f'version="{group_version}"', metadata, count=1)
         minecraft_range = f'[{targets[0]["minecraft"]},{targets[-1]["minecraft"][:-1]}3)'
         metadata = re.sub(
@@ -138,7 +138,7 @@ def build_group(package_group: str, targets: list[dict]) -> tuple[Path, dict]:
         else:
             metadata = re.sub(r'(?s)(modId="neoforge".*?versionRange=")[^"]+("),?', r'\g<1>[4,)\g<2>', metadata, count=1)
 
-        name = f'music_player-{targets[0]["loader"]}-{group_name}-2.7.4.384.port.12.jar'
+        name = f'music_player-{targets[0]["loader"]}-{group_name}-2.7.4.384.port.12.2.jar'
         output = DESTINATION / name
         with zipfile.ZipFile(output, 'w') as combined:
             for info in first.infolist():
@@ -192,7 +192,7 @@ def main():
         return
     for target in selected:
         path, record = inspect(target)
-        name = f'music_player-{target["loader"]}-{target["minecraft"]}-2.7.4.384.port.12.jar'
+        name = f'music_player-{target["loader"]}-{target["minecraft"]}-2.7.4.384.port.12.2.jar'
         shutil.copyfile(path, DESTINATION / name)
         record['file'] = name
         records = [r for r in records if not (r['loader']==target['loader'] and r['minecraft']==record['minecraft'])]

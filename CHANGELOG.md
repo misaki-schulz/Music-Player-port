@@ -1,5 +1,12 @@
 # Changelog
 
+## port.12.2 — 2026-12-17
+
+- Added Minecraft 26.4 builds for Fabric, Forge and NeoForge with Java 25 and resource pack format 104.0.
+- Updated player screens, scrolling lists, controls, the pause menu and the in-game overlay for the 26.4 rendering API. Updated slider click sounds and widget narration.
+- Dropped Fabric 1.20.1, Forge 1.21.1, 1.21.11, 26.1 through 26.1.2 and 26.2, and NeoForge 1.20.1, 1.21.11 and 26.2.
+- Updated mod metadata, JAR names and GitHub Actions artifacts to port.12.2. The 17 supported combinations produce 13 release JARs in `dist/port.12.2/`.
+
 ## port.12 — 2026-12-17
 
 - Updated the mod version and release JAR names to port.12; packaged builds go to `dist/port.12/`.

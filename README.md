@@ -1,10 +1,16 @@
-# Music Player — port.12
+# Music Player — port.12.2
 
 Music Player is a client mod for playing local files, HTTP audio links, YouTube and SoundCloud in Minecraft. This unofficial port is based on Music Player 2.7.4.384. [Upstream project](https://github.com/MC-U-Team/Music-Player) · [Maintainer](https://github.com/misaki-schulz)
 
 ## Install
 
-Fabric, Forge and NeoForge builds target Minecraft **1.20.1, 1.21.1, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3**. Put one Music Player JAR for your game version and loader in the `mods` folder. With Fabric, also install the matching Fabric API.
+| Loader | Supported Minecraft versions |
+|---|---|
+| Fabric | 1.21.1, 1.21.11, 26.1–26.1.2, 26.2, 26.3, 26.4 |
+| Forge | 1.20.1, 26.3, 26.4 |
+| NeoForge | 1.21.1, 26.1–26.1.2, 26.3, 26.4 |
+
+Put one Music Player JAR for your game version and loader in the `mods` folder. With Fabric, also install the matching Fabric API.
 
 See [Fabric requirements and build commands](ports/README.md) or [Forge and NeoForge requirements](ports/LOADERS.md).
 
@@ -21,9 +27,9 @@ In **Options → Controls → Key Binds**, find **Music Player** to change the s
 
 ## Build
 
-To build on GitHub, open [Build all ports](https://github.com/misaki-schulz/Music-Player-port/actions/workflows/build.yml) and choose **Run workflow**. It builds all 24 supported Minecraft/loader combinations in 18 independent release groups. Download the verified JARs and SHA-256 checksums from the run's artifacts, available for seven days. No Minecraft client is launched.
+To build on GitHub, open [Build all ports](https://github.com/misaki-schulz/Music-Player-port/actions/workflows/build.yml) and choose **Run workflow**. It builds all 17 supported Minecraft/loader combinations in 13 independent release groups. Download the verified JARs and SHA-256 checksums from the run's artifacts, available for seven days. No Minecraft client is launched.
 
-Run `build-menu.bat` on Windows or `sh build-menu.sh` on Linux or macOS. The build scripts put release JARs in `dist/port.12/` and exact Fabric builds in `dist/port.12/exact/`. JARs ending in `-thin` omit the bundled audio libraries.
+Run `build-menu.bat` on Windows or `sh build-menu.sh` on Linux or macOS. The build scripts put release JARs in `dist/port.12.2/` and exact Fabric builds in `dist/port.12.2/exact/`. JARs ending in `-thin` omit the bundled audio libraries.
 
 The Gradle project at the repository root targets Minecraft 26.2 with Java 25, Fabric Loader 0.19.3 or newer, and Fabric API 0.156.0+26.2 or newer. The release scripts use the profiles under `ports/`.
 

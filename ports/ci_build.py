@@ -36,7 +36,8 @@ def jobs() -> list[dict]:
     actual = [(t["loader"], t["minecraft"]) for job in result for t in job["targets"]]
     if sorted(actual) != sorted(expected) or len(set(actual)) != len(actual):
         raise ValueError("CI matrix must cover every loader/version exactly once")
-    return result
+    # Start the newest ports first so compatibility issues surface early.
+    return sorted(result, key=lambda job: not job['id'].endswith('-26.4'))
 
 
 def run(command: list[str], cwd: Path, log: Path, environment: dict[str, str]) -> None:
@@ -73,11 +74,9 @@ def build(job: dict) -> None:
     logs = ROOT / ".cache/ci-logs"
     logs.mkdir(parents=True, exist_ok=True)
     for target in job["targets"]:
-        # ForgeGradle 6 uses Gradle 8.12.1, which cannot run on Java 25.
-        major = 21 if target["loader"] == "forge" and target["minecraft"] == "1.21.1" else 25
         environment = os.environ.copy()
-        environment["JAVA_HOME"] = homes[major]
-        environment["PATH"] = str(Path(homes[major]) / "bin") + os.pathsep + environment.get("PATH", "")
+        environment["JAVA_HOME"] = homes[25]
+        environment["PATH"] = str(Path(homes[25]) / "bin") + os.pathsep + environment.get("PATH", "")
         if target.get("build_system") == "forgegradle7":
             environment["_JAVA_OPTIONS"] = "-Xms256m -Xmx3g -XX:ActiveProcessorCount=2"
         version = target["minecraft"]

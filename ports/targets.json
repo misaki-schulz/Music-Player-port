@@ -1,11 +1,5 @@
 [
   {
-    "minecraft": "1.20.1",
-    "group": "1.20.1",
-    "java": 17,
-    "fabric_api": "0.92.12+1.20.1"
-  },
-  {
     "minecraft": "1.21.1",
     "group": "1.21.1",
     "java": 21,
@@ -46,5 +40,12 @@
     "group": "26.3",
     "java": 25,
     "fabric_api": "0.161.0+26.3"
+  },
+  {
+    "minecraft": "26.4",
+    "group": "26.4",
+    "java": 25,
+    "fabric_api": "0.169.4+26.4",
+    "fabric_loader": "0.20.1"
   }
 ]

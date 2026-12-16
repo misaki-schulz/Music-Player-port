@@ -9,16 +9,16 @@ from datetime import datetime, timezone
 
 PORTS = Path(__file__).resolve().parent
 ROOT = PORTS.parent
-CACHE = ROOT / '.cache/port.12-upstream-2.7.4.384-verification'
+CACHE = ROOT / '.cache/port.12.2-upstream-2.7.4.384-verification'
 CACHE.mkdir(parents=True, exist_ok=True)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--resume', action='store_true', help='Keep successful targets from this verification run')
 args = parser.parse_args()
 native = json.loads((PORTS / 'loader-targets.json').read_text(encoding='utf-8'))
 fabric = [{**t, 'loader': 'fabric'} for t in json.loads((PORTS / 'targets.json').read_text(encoding='utf-8-sig'))]
-targets = sorted(native + fabric, key=lambda t: (t['loader'] != 'fabric', t['loader'], [x['minecraft'] for x in fabric].index(t['minecraft'])))
+targets = sorted(native + fabric, key=lambda t: (t['loader'] != 'fabric', t['loader'], tuple(map(int, t['minecraft'].split('.')))))
 state_file = CACHE / 'results.json'
-state = json.loads(state_file.read_text(encoding='utf-8')) if args.resume and state_file.exists() else {'release': 'port.12', 'builds': {}, 'regressions': {}}
+state = json.loads(state_file.read_text(encoding='utf-8')) if args.resume and state_file.exists() else {'release': 'port.12.2', 'builds': {}, 'regressions': {}}
 
 def save():
     state['updated_at_utc'] = datetime.now(timezone.utc).isoformat()
@@ -42,8 +42,6 @@ for t in targets:
     else:
         env = os.environ.copy()
         forge7 = t.get('build_system') == 'forgegradle7'
-        if t['group'] == 'forge-1.21.1' and env.get('MUSICPLAYER_JAVA21_HOME'):
-            env['JAVA_HOME'] = env['MUSICPLAYER_JAVA21_HOME']
         if forge7:
             env.setdefault('_JAVA_OPTIONS', '-Xms256m -Xmx3g -XX:ActiveProcessorCount=2 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20')
         passed = run(key, ['sh', './gradlew', 'build', f"-PtargetVersion={t['minecraft']}",

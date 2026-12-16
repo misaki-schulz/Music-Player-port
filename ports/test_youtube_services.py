@@ -19,10 +19,10 @@ ROOT = PORTS.parent
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--artifact", type=Path, required=True, help="Existing port.12 mod JAR")
+    parser.add_argument("--artifact", type=Path, required=True, help="Existing port.12.2 mod JAR")
     parser.add_argument("--slf4j", type=Path, required=True, help="Existing slf4j-api JAR")
     parser.add_argument("--group", default="1.21.11",
-                        choices=["root", "1.20.1", "1.21.1", "1.21.11", "26.1", "26.2", "26.3"])
+                        choices=["root", "1.20.1", "1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4"])
     args = parser.parse_args()
     if os.name == "nt":
         parser.error("The fake Deno executable fixture currently requires Linux/macOS")

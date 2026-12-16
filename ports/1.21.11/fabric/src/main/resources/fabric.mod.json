@@ -3,7 +3,7 @@
   "id": "musicplayer",
   "version": "${version}",
   "name": "Music Player — Unofficial 26.2 Port",
-  "description": "Unofficial Fabric port of Music Player 2.7.1.351 for Minecraft.",
+  "description": "Unofficial Fabric port of Music Player 2.7.4.384 for Minecraft.",
   "authors": [
     "HyCraftHD"
   ],

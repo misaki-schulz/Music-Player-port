@@ -1,4 +1,4 @@
-# Music Player port.12 for Minecraft 26.3
+# Music Player port.12.2 for Minecraft 26.3
 
 This Fabric profile requires Java 25, Fabric Loader 0.19.5 or newer, and the Fabric API listed for your Minecraft version in the [build matrix](../README.md).
 
@@ -8,6 +8,6 @@ From the repository root, run this command to build and package the profile.
 python ports/release_cli.py --group 26.3
 ```
 
-The packaged JAR is written to `dist/port.12/`. See the [project README](../../README.md) for installation and the [changelog](CHANGELOG.md) for release history.
+The packaged JAR is written to `dist/port.12.2/`. See the [project README](../../README.md) for installation and the [changelog](CHANGELOG.md) for release history.
 
 [License](LICENSE) · [Third-party licenses](THIRD_PARTY_LICENSES)
