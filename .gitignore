@@ -31,3 +31,15 @@ out/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Local test output and reports from older client scripts
+/ports/client-gui/agent-history.json
+/ports/client-gui/last-results.json
+/ports/client-gui/last-results.md
+/ports/client-gui/port-*.md
+/ports/client-gui/matrix-results.json
+gui-result.txt
+youtube-result.txt
+.pytest_cache/
+.venv/
+*.class

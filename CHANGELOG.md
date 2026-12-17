@@ -2,43 +2,33 @@
 
 ## port.12.2 — 2026-12-17
 
-- Fixed long playlist names and localized labels running into adjacent controls. Local tracks without title tags now show the filename instead of a truncated folder path.
-- Shortened Russian, French and Spanish settings labels and kept long group titles clear of track durations.
-- Stop automatic skipping when YouTube explicitly requests bot verification. Show a sign-in message and keep the saved playlist intact.
-- Added Minecraft 26.4 builds for Fabric, Forge and NeoForge with Java 25 and resource pack format 104.0.
-- Updated player screens, scrolling lists, controls, the pause menu and the in-game overlay for the 26.4 rendering API. Updated slider click sounds and widget narration.
-- Dropped Fabric 1.20.1, Forge 1.21.1, 1.21.11, 26.1 through 26.1.2 and 26.2, and NeoForge 1.20.1, 1.21.11 and 26.2.
-- Updated mod metadata, JAR names and GitHub Actions artifacts to port.12.2. The 17 supported combinations produce 13 release JARs in `dist/port.12.2/`.
+- Added Minecraft 26.4 support for Fabric, Forge and NeoForge.
+- Fixed overlapping playlist names, track durations and translated settings labels.
+- Local tracks without title tags now show the file name.
+- When YouTube asks for verification, playback stops skipping tracks and prompts you to sign in.
 
 ## port.12 — 2026-12-17
 
-- Updated the mod version and release JAR names to port.12; packaged builds go to `dist/port.12/`.
-- Improved track search and importing, including direct link imports and filtering folder imports to audio files.
-- Updated playlist and settings storage, player controls, and confirmation dialogs.
-- Added French and Spanish translations and updated the existing translations.
+- Improved track search and direct link imports. Folder imports now skip non-audio files.
+- Updated playlist and settings storage, playback controls and confirmation dialogs.
+- Added French and Spanish translations.
 
 ## port.11.1 — 2026-11-26
 
-- Fixed YouTube tracks failing to start or being skipped with `a.addOnDisposeCallback is not a function` after YouTube player changes.
-- Updated the pinned local yt-cipher and EJS revisions and youtube-source-services to 1.0.4.
-- Start local YouTube services in the background so service installation and startup no longer block track loading.
-- Use the external cipher while the local service starts or after a local cipher I/O error, including HTTP 500, with a 30-second retry delay and a separate HTTP session.
-- Applied the YouTube fix to all Fabric, Forge and NeoForge audio profiles; release packaging checks the bundled service configuration and compiled manager classes.
-- Updated mod versions and JAR names to port.11.1. Packaged builds now go to `dist/port.11.1/`.
+- Fixed YouTube tracks failing to start or being skipped.
+- YouTube services now start in the background and use a fallback service during startup or after a connection error.
 
 ## port.11 — 2026-11-19
 
 - Kept Fabric, Forge and NeoForge profiles for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3.
 - YouTube requests start the local signature and poToken services when needed. An external signature service can be configured with the JVM properties `musicplayer.youtube.cipher.url` and `musicplayer.youtube.cipher.password`.
 - Updated Lavaplayer and LavaSrc for SoundCloud AAC playback.
-- Packaged builds go to `dist/port.11/`.
 
 ## port.10.2 — 2026-10-10
 
 - Added Forge builds for 16 Minecraft versions with official Forge releases. The 1.21.2 build was available for Fabric and NeoForge.
 - SoundCloud now passes track authorization, refreshes tracks before playback and tries another format after an HTTP 401, 403 or 404. It accepts MIME parameters and skips unsupported Ogg codecs.
 - Fixed audio thread shutdown when Minecraft closes.
-- Added a SoundCloud test that uses a local HTTP server to check authorization, refresh and format fallback.
 
 ## port.10 — 2026-10-01
 
@@ -49,10 +39,6 @@
 - Text fields no longer trigger music hotkeys while typing.
 - Added search labels and empty-result messages in all nine bundled languages.
 
-See the [saved client test report](ports/client-gui/last-results.md) for the profiles tested in Minecraft.
-
-Release: [port.10](https://github.com/misaki-schulz/Music-Player-port/releases/tag/port.10)
-
 ## port.9 — 2026-10-01
 
 - Added playlist sorting by title, artist, and file name or URI in both directions.
@@ -62,7 +48,6 @@ Release: [port.10](https://github.com/misaki-schulz/Music-Player-port/releases/t
 - Fixed saved YouTube links after restarting Minecraft.
 - Added a local mirror for the lavadsp and native-loader versions used by this release.
 
-Release: [port.9](https://github.com/misaki-schulz/Music-Player-port/releases/tag/port.9)
 
 ## port.8
 

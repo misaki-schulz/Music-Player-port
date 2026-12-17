@@ -1,10 +1,6 @@
-# Сборки Music Player port.12.2
+# Сборка Music Player
 
-Выберите JAR для своей версии Minecraft и загрузчика. На одной установке достаточно одного JAR Music Player. Для Forge и NeoForge см. [версии загрузчиков](LOADERS.md).
-
-## Сборка на GitHub
-
-Откройте [Build all ports](https://github.com/misaki-schulz/Music-Player-port/actions/workflows/build.yml) и нажмите **Run workflow**. GitHub соберёт все 17 сочетаний Minecraft и загрузчика в 13 группах JAR. Готовые JAR и SHA-256 доступны в артефактах запуска семь дней. Сборка выполняется на серверах GitHub; Minecraft не запускается.
+Для сборки всех версий нужны Python 3 и JDK 17, 21 и 25. В GitHub Actions выберите [Build all ports](https://github.com/misaki-schulz/Music-Player-port/actions/workflows/build.yml) → **Run workflow**.
 
 ## Fabric
 
@@ -21,7 +17,19 @@
 | 26.3 | 25 | `0.161.0+26.3` | `26.3` |
 | 26.4 | 25 | `0.169.4+26.4` | `26.4` |
 
-Список профилей для скриптов хранится в [targets.json](targets.json).
+## Forge и NeoForge
+
+| Minecraft | Forge | NeoForge | Java |
+|---|---|---|---|
+| 1.20.1 | 47.4.26 | — | 17 |
+| 1.21.1 | — | 21.1.256 | 21 |
+| 26.1 | — | 26.1.0.19-beta | 25 |
+| 26.1.1 | — | 26.1.1.15-beta | 25 |
+| 26.1.2 | — | 26.1.2.114 | 25 |
+| 26.3 | 66.0.10 | 26.3.0.57-beta | 25 |
+| 26.4 | 67.0.6 | 26.4.0.34-beta | 25 |
+
+Профили сборки для [Fabric](targets.json) и [Forge и NeoForge](loader-targets.json).
 
 ## Сборка из корня репозитория
 
@@ -35,6 +43,17 @@
 | `python ports/loader_cli.py --all` | Собрать Forge и NeoForge |
 | `python ports/release_cli.py --everything` | Собрать все три загрузчика |
 
-Готовые архивы имеют имена вида `music_player-fabric-1.21.11-2.7.4.384.port.12.2.jar` и лежат в `dist/port.12.2/`. В `dist/port.12.2/exact/` лежат Fabric JAR для отдельных версий Minecraft. Для 26.1, 26.1.1 и 26.1.2 также собирается один общий Fabric JAR.
+Готовые JAR находятся в `dist/port.12.2/`. Для Minecraft 26.1–26.1.2 используется один JAR на загрузчик.
 
-Команды для проверки сборок и запуска тестов описаны в [verification/README.md](verification/README.md).
+## Проверки
+
+Запустите `python ports/verify_release.py` для проверки сборок или [Minecraft client checks](https://github.com/misaki-schulz/Music-Player-port/actions/workflows/client.yml) для проверки в игре. Параметр `youtube` включает воспроизведение публичного плейлиста.
+
+Для локальной проверки интерфейса в Windows используйте отдельный тестовый каталог игры.
+
+```powershell
+python ports/client-gui/build_agent.py
+python ports/client-gui/run_matrix.py --loader forge --version 1.20.1
+```
+
+Результаты сохраняются в `.cache/client-tests/`.

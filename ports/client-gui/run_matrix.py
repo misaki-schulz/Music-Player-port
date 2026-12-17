@@ -20,7 +20,6 @@ parser.add_argument('--no-build',action='store_true')
 args=parser.parse_args()
 RESULTS=HERE/'matrix-results.json'
 records=json.loads(RESULTS.read_text(encoding='utf-8')) if RESULTS.exists() else []
-history=json.loads((SOURCE/'agent-history.json').read_text(encoding='utf-8')) if (SOURCE/'agent-history.json').exists() else {}
 def input_sha(target):
     # Include reused common/audio sources as well as loader-specific code and build configuration.
     digest=hashlib.sha256()
