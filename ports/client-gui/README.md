@@ -16,7 +16,7 @@ python ports/client-gui/run_matrix.py --loader neoforge --version 1.21.1
 
 Без `--loader` и `--version` сценарий проходит всю матрицу. `--resume` пропускает профили, которые уже прошли проверку с теми же исходниками и агентом. `--no-build` использует готовую сборку.
 
-Результаты записываются в `.cache/client-tests/matrix-results.json`. Логи и скриншоты лежат в подкаталогах профилей. [Последний сохранённый отчёт в репозитории](last-results.md) относится к port.10.
+Результаты записываются в `.cache/client-tests/matrix-results.json`. Логи и скриншоты лежат в подкаталогах профилей. [Результаты port.12.2](port-12.2.md) · [Архив port.10](last-results.md)
 
 ## Проверка port.12.2 на GitHub Actions
 

@@ -414,6 +414,9 @@ public class GuiScenario {
         if((Boolean)call(get(s,"trackLoader"),"isLoading"))return false;
         List<?> entries=children(get(s,"searchList"));
         require(entries.size()==count,"Expected "+count+" "+label+" results, got "+entries.size()+"; info="+get(s,"information"));
+        // Result data can arrive between frames. A new row still has (0,0) until rendered.
+        Object firstButton=get(entries.get(0),"addTrackButton");
+        if(number(call(firstButton,"getX"))<=0 || number(call(firstButton,"getY"))<=0)return false;
         Object track=call(entries.get(0),"getTrack");require(track!=null,"Loaded result has no track");
         pass(label+" loaded through GUI: "+call(call(track,"getInfo"),"getURI"));return true;
     }
