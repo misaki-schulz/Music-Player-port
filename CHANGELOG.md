@@ -3,88 +3,73 @@
 ## port.12.2 — 2026-12-17
 
 - Added Minecraft 26.4 support for Fabric, Forge and NeoForge.
-- Fixed overlapping playlist names, track durations and translated settings labels.
-- Local tracks without title tags now show the file name.
-- When YouTube asks for verification, playback stops skipping tracks and prompts you to sign in.
+- Fixed overlapping playlist names, track durations and settings labels.
+- Local tracks without titles now display their file names.
+- When YouTube requires verification, the player prompts you to sign in instead of skipping tracks.
 
 ## port.12 — 2026-12-17
 
-- Improved track search and direct link imports. Folder imports now skip non-audio files.
+- Improved search and link imports. Folder imports now skip non-audio files.
 - Updated playlist and settings storage, playback controls and confirmation dialogs.
 - Added French and Spanish translations.
 
 ## port.11.1 — 2026-11-26
 
-- Fixed YouTube tracks failing to start or being skipped.
-- YouTube services now start in the background and use a fallback service during startup or after a connection error.
+- Fixed skipped or unplayable YouTube tracks.
+- YouTube services now start in the background and use a fallback during startup or connection failures.
 
 ## port.11 — 2026-11-19
 
-- Kept Fabric, Forge and NeoForge profiles for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3.
-- YouTube requests start the local signature and poToken services when needed. An external signature service can be configured with the JVM properties `musicplayer.youtube.cipher.url` and `musicplayer.youtube.cipher.password`.
-- Updated Lavaplayer and LavaSrc for SoundCloud AAC playback.
+- Added on-demand YouTube services and support for an external signature decoder.
+- Improved SoundCloud AAC playback.
 
 ## port.10.2 — 2026-10-10
 
-- Added Forge builds for 16 Minecraft versions with official Forge releases. The 1.21.2 build was available for Fabric and NeoForge.
-- SoundCloud now passes track authorization, refreshes tracks before playback and tries another format after an HTTP 401, 403 or 404. It accepts MIME parameters and skips unsupported Ogg codecs.
-- Fixed audio thread shutdown when Minecraft closes.
+- Added Forge builds for 16 Minecraft versions.
+- Improved SoundCloud playback when links expire or a format fails.
+- Fixed audio shutdown when Minecraft closes.
 
 ## port.10 — 2026-10-01
 
-- Added search by playlist name and by title of saved tracks.
-- Search ignores case and surrounding spaces.
-- Clearing a search restores duplicate and unavailable entries.
-- Filtering leaves playlist order, track order, and the playback queue unchanged.
-- Text fields no longer trigger music hotkeys while typing.
-- Added search labels and empty-result messages in all nine bundled languages.
+- Added case-insensitive playlist and track search that preserves the playback queue.
+- Music shortcuts no longer activate while typing.
 
 ## port.9 — 2026-10-01
 
-- Added playlist sorting by title, artist, and file name or URI in both directions.
-- Sorting is case-insensitive and compares numbers naturally, so `Track 2` comes before `Track 10`.
-- Saved order, duplicate entries, unavailable entries, and nested online playlists are preserved.
-- Folder imports keep file-name order while metadata loads asynchronously.
+- Added sorting by title, artist, file name or URL.
+- Folder imports now keep files in natural order.
 - Fixed saved YouTube links after restarting Minecraft.
-- Added a local mirror for the lavadsp and native-loader versions used by this release.
-
 
 ## port.8
 
-- Registered YouTube before the generic HTTP source so saved links work after a restart.
-- Reauthorization updates the existing source.
-- Saved playlist and token formats remain compatible.
+- Improved YouTube link handling and account reauthorization.
 
-## 2.7.1.351+mc26.2.port.1
+## 2.7.1.351+mc26.2.port.7
 
-- Ported the Fabric client to Minecraft 26.2 and Java 25.
-- Updated the GUI, rendering, input, audio, localization, and resource APIs.
-- Added the required adapted U Team Core classes.
-
-## 2.7.1.351+mc26.2.port.2
-
-- Added YouTube sign-in through the browser with a one-time code.
-- Saved the refresh token between launches.
-- Added a sign-in button to the settings screen.
-
-## 2.7.1.351+mc26.2.port.3
-
-- Updated the YouTube library with the TV OAuth User-Agent fix.
-
-## 2.7.1.351+mc26.2.port.4
-
-- Added a configurable external service for YouTube signature decoding.
-
-## 2.7.1.351+mc26.2.port.5
-
-- Fixed saved YouTube tracks after reopening Minecraft.
-- Extended the volume range to 200.
+- Fixed audio and background tasks continuing after Minecraft closes.
 
 ## 2.7.1.351+mc26.2.port.6
 
 - Added a ten-band equalizer and bass boost.
-- Added selection for all bundled languages.
+- Added a language selector.
 
-## 2.7.1.351+mc26.2.port.7
+## 2.7.1.351+mc26.2.port.5
 
-- Stopped audio and background workers when Minecraft closes.
+- Fixed saved YouTube tracks after restarting Minecraft.
+- Raised the volume limit to 200.
+
+## 2.7.1.351+mc26.2.port.4
+
+- Added configurable external YouTube signature decoding.
+
+## 2.7.1.351+mc26.2.port.3
+
+- Fixed YouTube sign-in for the TV client.
+
+## 2.7.1.351+mc26.2.port.2
+
+- Added browser-based YouTube sign-in that persists between sessions.
+
+## 2.7.1.351+mc26.2.port.1
+
+- Ported the Fabric client to Minecraft 26.2 and Java 25.
