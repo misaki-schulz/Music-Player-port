@@ -9,9 +9,16 @@
 
 ## port.12 — 2026-12-17
 
-- Improved search and link imports. Folder imports now skip non-audio files.
-- Updated playlist and settings storage, playback controls and confirmation dialogs.
-- Added French and Spanish translations.
+- Added French and Spanish and filled in missing translations across all 11 languages.
+- Playlists and settings now save through temporary files. If a file is corrupt, the player tries to restore it from a `.bak` backup.
+- Added confirmation before deleting a track or playlist or resetting the equalizer.
+- Fixed playback errors caused by invalid track positions. Deleting a playlist now stops its background tasks.
+- Shuffle no longer repeats the current track when another is available.
+- **Add all** now accepts pasted links without pressing Enter. New searches clear old results, and imports report how many tracks were added or what went wrong.
+- Saved tracks show a checkmark in place of **+**. Bulk imports skip links already in the current playlist.
+- Folder imports skip non-audio files. Bulk imports save once and roll back new entries if saving fails.
+- Added a pause menu button and seven customizable shortcuts. F8 and numpad defaults are unchanged. Stop and volume controls start unassigned.
+- Removed the forced exit when the audio player fails to initialize.
 
 ## port.11.1 — 2026-11-26
 
