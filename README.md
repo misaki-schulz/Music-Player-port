@@ -8,7 +8,7 @@ Download the JAR for your Minecraft version and loader from [CurseForge](https:/
 
 | Loader | Supported Minecraft versions |
 |---|---|
-| Fabric | 1.21.1, 1.21.11, 26.1–26.1.2, 26.2, 26.3, 26.4 |
+| Fabric | 1.20.1, 1.21.1, 1.21.11, 26.1–26.1.2, 26.2, 26.3, 26.4 |
 | Forge | 1.20.1, 26.3, 26.4 |
 | NeoForge | 1.21.1, 26.1–26.1.2, 26.3, 26.4 |
 
