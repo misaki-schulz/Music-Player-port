@@ -46,6 +46,7 @@
   "gui.settings.state.off": "Desactivado",
   "gui.settings.state.on": "Activado",
   "gui.settings.toggle.ingame_overlay": "Superposición en el juego",
+  "gui.settings.toggle.block_menu_music": "Silenciar música del menú",
   "gui.settings.toggle.key_in_gui": "Atajos de teclado en los menús",
   "gui.settings.toggle.menue_overlay": "Superposición en los menús",
   "gui.track.duration_undefined": "Desconocida",

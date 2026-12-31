@@ -47,6 +47,7 @@
   "gui.settings.state.off": "Désactivé",
   "gui.settings.state.on": "Activé",
   "gui.settings.toggle.ingame_overlay": "Affichage en jeu",
+  "gui.settings.toggle.block_menu_music": "Couper la musique du menu",
   "gui.settings.toggle.key_in_gui": "Raccourcis clavier dans les menus",
   "gui.settings.toggle.menue_overlay": "Affichage du menu",
   "gui.track.duration_undefined": "Inconnue",

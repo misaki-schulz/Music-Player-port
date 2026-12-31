@@ -64,6 +64,7 @@ public class MusicPlayerLocalization {
 	public static final String GUI_SETTINGS_TOGGLE_MENUE_OVERLAY = "gui.settings.toggle.menue_overlay";
 	public static final String GUI_SETTINGS_STATE_ON = "gui.settings.state.on";
 	public static final String GUI_SETTINGS_STATE_OFF = "gui.settings.state.off";
+	public static final String GUI_SETTINGS_TOGGLE_BLOCK_MENU_MUSIC = "gui.settings.toggle.block_menu_music";
 	public static final String GUI_SETTINGS_TOGGLE_KEY_IN_GUI = "gui.settings.toggle.key_in_gui";
 	public static final String GUI_SETTINGS_POSITION_OVERLAY = "gui.settings.position.overlay";
 	public static final String GUI_SETTINGS_POSITION_UP_LEFT = "gui.settings.position.up_left";

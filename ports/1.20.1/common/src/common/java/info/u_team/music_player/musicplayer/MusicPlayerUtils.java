@@ -4,9 +4,25 @@ import info.u_team.music_player.lavaplayer.api.audio.IAudioTrack;
 import info.u_team.music_player.lavaplayer.api.queue.ITrackManager;
 import info.u_team.music_player.musicplayer.playlist.Playlist;
 import info.u_team.music_player.musicplayer.playlist.Skip;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.Musics;
 
 public final class MusicPlayerUtils {
 	
+	public static void tickMenuMusic(Minecraft client) {
+		if (client.level != null || !MusicPlayerManager.getSettingsManager().getSettings().isBlockMenuMusic()) {
+			return;
+		}
+		final var music = client.getMusicManager();
+		if (!music.isPlayingMusic(Musics.MENU)) {
+			return;
+		}
+		final ITrackManager tracks = MusicPlayerManager.getPlayer().getTrackManager();
+		if (!tracks.isPaused() && tracks.getCurrentTrack() != null) {
+			music.stopPlaying(Musics.MENU);
+		}
+	}
+
 	public static void stopPlayback() {
 		final var playlists = MusicPlayerManager.getPlaylistManager().getPlaylists();
 		playlists.removePlayingLock();

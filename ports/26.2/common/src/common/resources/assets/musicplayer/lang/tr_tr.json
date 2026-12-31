@@ -45,6 +45,7 @@
 	"gui.settings.position.up_right": "Sağ üst",
 	"gui.settings.speed": "Çalma hızı",
 	"gui.settings.toggle.ingame_overlay": "Oyun içi arayüzünü aç / kapat",
+	"gui.settings.toggle.block_menu_music": "Menü müziğini sustur",
 	"gui.settings.toggle.key_in_gui": "Tuş atamalarını gui'de aç / kapat",
 	"gui.settings.toggle.menue_overlay": "Menü arayüzünü aç / kapat",
 	"gui.track.duration_undefined": "tanımlanmamış",
