@@ -45,6 +45,7 @@
 	"gui.settings.position.up_right": "Oben Rechts",
 	"gui.settings.speed": "Wiedergabegeschwindigkeit",
 	"gui.settings.toggle.ingame_overlay": "Ingame-Overlay umschalten",
+	"gui.settings.toggle.block_menu_music": "Menümusik stummschalten",
 	"gui.settings.toggle.key_in_gui": "Tastenkombinationen im Gui umschalten",
 	"gui.settings.toggle.menue_overlay": "Menü-Overlay umschalten",
 	"gui.track.duration_undefined": "nicht definiert",

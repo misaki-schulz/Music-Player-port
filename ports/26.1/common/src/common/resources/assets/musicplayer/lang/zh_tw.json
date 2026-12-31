@@ -45,6 +45,7 @@
 	"gui.settings.position.up_left": "左上方",
 	"gui.settings.position.up_right": "右上方",
 	"gui.settings.toggle.ingame_overlay": "切換顯示遊戲內子母畫面",
+	"gui.settings.toggle.block_menu_music": "靜音選單音樂",
 	"gui.settings.toggle.key_in_gui": "切換子母畫面標題滾動方向",
 	"gui.settings.toggle.menue_overlay": "切換顯示在遊戲目錄中的選單",
 	"gui.track.duration_undefined": "未定義",

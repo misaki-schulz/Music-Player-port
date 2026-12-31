@@ -5,6 +5,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import info.u_team.music_player.musicplayer.MusicPlayerUtils;
 import info.u_team.music_player.musicplayer.YoutubeLoginCoordinator;
 public final class NativeClientEvents {
  private NativeClientEvents() {}
@@ -26,6 +27,7 @@ public final class NativeClientEvents {
   if (!MusicPlayerClientConstruct.isReady()) return;
   final Minecraft client = Minecraft.getInstance();
   YoutubeLoginCoordinator.showStartupPrompt(client);
+  MusicPlayerUtils.tickMenuMusic(client);
   final Screen screen = client.gui.screen();
   if (screen == null) MusicPlayerEventHandler.onKeyInput();
   else if (screen instanceof PauseScreen) MusicPlayerEventHandler.onClientTick(screen);

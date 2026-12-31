@@ -45,6 +45,7 @@
 	"gui.settings.position.up_left": "왼쪽 위",
 	"gui.settings.position.up_right": "오른쪽 위",
 	"gui.settings.toggle.ingame_overlay": "인게임 오버레이 토글",
+	"gui.settings.toggle.block_menu_music": "메뉴 음악 음소거",
 	"gui.settings.toggle.key_in_gui": "gui에서 단축키 토글",
 	"gui.settings.toggle.menue_overlay": "메뉴 오버레이 토글",
 	"gui.track.duration_undefined": "확인되지 않음",

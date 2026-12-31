@@ -1,4 +1,4 @@
-# Music Player — port.12.2
+# Music Player — port.12.3
 
 Play local audio files, direct links, YouTube and SoundCloud in Minecraft. This is an unofficial client-side port of [Music Player](https://github.com/MC-U-Team/Music-Player).
 

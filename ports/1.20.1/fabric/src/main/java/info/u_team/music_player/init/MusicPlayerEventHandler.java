@@ -248,6 +248,7 @@ public class MusicPlayerEventHandler {
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			YoutubeLoginCoordinator.showStartupPrompt(client);
+			MusicPlayerUtils.tickMenuMusic(client);
 			if (client.screen == null) {
 				onKeyInput();
 			}

@@ -46,7 +46,7 @@
 | `python ports/loader_cli.py --all` | Собрать Forge и NeoForge |
 | `python ports/release_cli.py --everything` | Собрать все три загрузчика |
 
-Готовые JAR находятся в `dist/port.12.2/`. Для Minecraft 26.1–26.1.2 используется один JAR на загрузчик.
+Готовые JAR находятся в `dist/port.12.3/`. Для Minecraft 26.1–26.1.2 используется один JAR на загрузчик.
 
 ## Проверки
 

@@ -9,6 +9,7 @@ import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_SPEED;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_STATE_OFF;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_STATE_ON;
+import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_TOGGLE_BLOCK_MENU_MUSIC;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_TOGGLE_INGAME_OVERLAY;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_TOGGLE_KEY_IN_GUI;
 import static info.u_team.music_player.init.MusicPlayerLocalization.GUI_SETTINGS_TOGGLE_MENUE_OVERLAY;
@@ -52,10 +53,22 @@ public class GuiMusicPlayerSettings extends BetterScreen {
 
 		final Settings settings = MusicPlayerManager.getSettingsManager().getSettings();
 		final IMusicPlayer player = MusicPlayerManager.getPlayer();
+		final int columnWidth = width / 2 - 24;
+		final int rightX = width / 2 + 14;
 		if (!player.getYoutubeAuth().isEnabled()) {
-			addRenderableWidget(new UButton(width / 2 - 75, 43, 150, 14,
+			addRenderableWidget(new UButton(12, 43, columnWidth, 14,
 					Component.literal(youtubeLabel(settings)), button -> YoutubeLoginCoordinator.showLogin(minecraft)));
 		}
+
+		final ActivatableButton blockMenuMusic = addRenderableWidget(new ActivatableButton(rightX, 43, columnWidth, 14,
+				toggleMessage(GUI_SETTINGS_TOGGLE_BLOCK_MENU_MUSIC, settings.isBlockMenuMusic()),
+				settings.isBlockMenuMusic(), MusicPlayerColors.LIGHT_GREEN));
+		blockMenuMusic.setPressable(() -> {
+			final boolean enabled = !settings.isBlockMenuMusic();
+			settings.setBlockMenuMusic(enabled);
+			blockMenuMusic.setActivated(enabled);
+			blockMenuMusic.setMessage(toggleMessage(GUI_SETTINGS_TOGGLE_BLOCK_MENU_MUSIC, enabled));
+		});
 
 		final ActivatableButton toggleKeyWorkInGuiButton = addRenderableWidget(new ActivatableButton(12, 60, width / 2 - 24, 20, Component.nullToEmpty(getTranslation(GUI_SETTINGS_TOGGLE_KEY_IN_GUI)), settings.isKeyWorkInGui(), MusicPlayerColors.LIGHT_GREEN));
 		toggleKeyWorkInGuiButton.setPressable(() -> {
@@ -83,7 +96,6 @@ public class GuiMusicPlayerSettings extends BetterScreen {
 			ingameOverlayPositionButton.setMessage(Component.nullToEmpty(getTranslation(GUI_SETTINGS_POSITION_OVERLAY) + ": " + getTranslation(settings.getIngameOverlayPosition().getLocalization())));
 		});
 
-		final int columnWidth = width / 2 - 24;
 		final int resetWidth = 34;
 		final int sliderWidth = columnWidth - resetWidth - 4;
 
@@ -96,7 +108,6 @@ public class GuiMusicPlayerSettings extends BetterScreen {
 		speedSlider.setPrecision(2);
 		addRenderableWidget(new UButton(12 + sliderWidth + 4, 120, resetWidth, 20, Component.literal("1×"), button -> speedSlider.setCurrentValue(1)));
 
-		final int rightX = width / 2 + 14;
 		final USlider pitchSlider = addRenderableWidget(new USlider(rightX, 120, sliderWidth, 20,
 				Component.literal(getTranslation(GUI_SETTINGS_PITCH) + ": "), Component.literal("×"),
 				Settings.MIN_PITCH, Settings.MAX_PITCH, settings.getPitch(), true, true, slider -> {

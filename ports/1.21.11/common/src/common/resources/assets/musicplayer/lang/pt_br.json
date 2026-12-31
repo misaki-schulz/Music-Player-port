@@ -45,6 +45,7 @@
 	"gui.settings.position.up_left": "Canto superior esquerdo",
 	"gui.settings.position.up_right": "Esquerda direita",
 	"gui.settings.toggle.ingame_overlay": "Alternar sobreposição no jogo",
+	"gui.settings.toggle.block_menu_music": "Silenciar música do menu",
 	"gui.settings.toggle.key_in_gui": "Alternar ligação de teclas no menu",
 	"gui.settings.toggle.menue_overlay": "Alternar sobreposição de menu",
 	"gui.track.duration_undefined": "Indefinido",

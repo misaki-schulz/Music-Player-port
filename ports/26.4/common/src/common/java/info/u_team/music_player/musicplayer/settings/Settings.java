@@ -27,6 +27,7 @@ public class Settings {
 	private IngameOverlayPosition ingameOverlayPosition;
 
 	private boolean keyWorkInGui;
+	private boolean blockMenuMusic;
 
 	private String mixer;
 	private float speed;
@@ -113,6 +114,15 @@ public class Settings {
 
 	public void setKeyWorkInGui(boolean keyWorkInGui) {
 		this.keyWorkInGui = keyWorkInGui;
+		save();
+	}
+
+	public boolean isBlockMenuMusic() {
+		return blockMenuMusic;
+	}
+
+	public void setBlockMenuMusic(boolean enabled) {
+		blockMenuMusic = enabled;
 		save();
 	}
 

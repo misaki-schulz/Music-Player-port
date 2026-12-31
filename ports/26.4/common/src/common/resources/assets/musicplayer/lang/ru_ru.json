@@ -47,6 +47,7 @@
 	"gui.settings.state.off": "Выкл.",
 	"gui.settings.state.on": "Вкл.",
 	"gui.settings.toggle.ingame_overlay": "В игре",
+	"gui.settings.toggle.block_menu_music": "Глушить музыку меню",
 	"gui.settings.toggle.key_in_gui": "Горячие клавиши в меню",
 	"gui.settings.toggle.menue_overlay": "В меню",
 	"gui.track.duration_undefined": "Неизвестно",

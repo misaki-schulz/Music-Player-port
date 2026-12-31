@@ -51,6 +51,26 @@ public class GuiScenario {
         try{return call(mc,"getMainRenderTarget");}catch(NoSuchMethodException e){return call(get(mc,"gameRenderer"),"mainRenderTarget");}
     }
     static Object manager(String n)throws Exception{return call(type("info.u_team.music_player.musicplayer.MusicPlayerManager"),n);}
+
+    // Exercise the requesting version's real MusicManager without starting a game soundtrack.
+    static void checkMenuMusic(Object mc, String musicType, boolean shouldStop) throws Exception {
+        if (!root.getFileName().toString().endsWith("-1.21.1")) return;
+        Object music = call(mc, "getMusicManager");
+        Field current = music.getClass().getDeclaredField("currentMusic");
+        current.setAccessible(true);
+        Object previous = current.get(music);
+        Object selection = type("net.minecraft.sounds.Musics").getField(musicType).get(null);
+        Object event = call(call(selection, "getEvent"), "value");
+        Object sound = call(type("net.minecraft.client.resources.sounds.SimpleSoundInstance"), "forMusic", event);
+        try {
+            current.set(music, sound);
+            call(type("info.u_team.music_player.musicplayer.MusicPlayerUtils"), "tickMenuMusic", mc);
+            require(current.get(music) == (shouldStop ? null : sound), "Unexpected music state for " + musicType);
+        } finally {
+            current.set(music, previous);
+        }
+    }
+
     static void step(Object mc){
         if(finished)return;
         try{
@@ -83,6 +103,10 @@ public class GuiScenario {
                     List<?> recovered=children(get(s,"playlistsList"));
                     require(recovered.size()==1 && "Recovered playlist".equals(call(call(recovered.get(0),"getPlaylist"),"getName")),"Backup playlist not restored");
                     require(number(call(settings,"getOverlayScale"))==1.25 && number(call(settings,"getVolume"))==0,"Backup settings not restored");
+                    require(!(Boolean)call(settings,"isBlockMenuMusic"),"Old settings must default to normal menu music");
+                    call(settings,"setBlockMenuMusic",true);
+                    checkMenuMusic(mc,"MENU",false);
+                    call(settings,"setBlockMenuMusic",false);
                     require(savedPlaylist().contains("Recovered playlist"),"Recovered list not persisted");
                     pass("Damaged settings and compressed playlists recovered from backups");
                     click(mc,get(recovered.get(0),"deletePlaylistButton"));answerDialog(mc,true);
@@ -185,7 +209,14 @@ public class GuiScenario {
                     if(playbackStage==0){snapshot(mc,"playlist-loaded");require(children(get(s,"trackList")).size()>=2,"Loaded playlist rows missing");click(mc,get(children(get(s,"trackList")).get(0),"playTrackButton"));pass("Track row play button");playbackStage++;waitTicks=0;return;}
                     Object tm=call(manager("getPlayer"),"getTrackManager");if(call(tm,"getCurrentTrack")==null)return;
                     Object controls=get(s,"controls");Object pause=get(controls,"playButton");if(!(Boolean)get(pause,"active"))return;
+                    checkMenuMusic(mc,"MENU",false);
+                    call(settings,"setBlockMenuMusic",true);
+                    checkMenuMusic(mc,"MENU",true);
+                    checkMenuMusic(mc,"CREDITS",false);
                     boolean b=(Boolean)call(tm,"isPaused");click(mc,pause);require(b!=(Boolean)call(tm,"isPaused"),"Pause button unchanged");pass("Playback pause button");
+                    checkMenuMusic(mc,"MENU",false);
+                    call(settings,"setBlockMenuMusic",false);
+                    if (root.getFileName().toString().endsWith("-1.21.1")) pass("Menu music filtering during playback, pause, idle and opt-out");
                     Object currentTrack=call(tm,"getCurrentTrack");Object progress=get(controls,"songProgress");
                     clickAt(mc,number(call(progress,"getX"))+number(call(progress,"getWidth"))/2,number(call(progress,"getY"))+2);
                     require(number(call(currentTrack,"getPosition"))>1000,"Track progress click did not seek");pass("Track progress seek click");
@@ -208,6 +239,14 @@ public class GuiScenario {
                 case 11 -> {clickAt(mc,number(get(s,"width"))-8,8);expectScreen(screen(mc),"GuiMusicPlayerSettings");pass("Settings button");next();}
                 case 12 -> {
                     snapshot(mc,"settings");Object sign=children(s).get(1);require(number(call(sign,"getY"))>=43,"YouTube sign-in button overlaps playback timeline");
+                    Object mute = children(s).get(2);
+                    for (boolean enabled : new boolean[]{true, false}) {
+                        click(mc, mute);
+                        require((Boolean)call(settings,"isBlockMenuMusic") == enabled, "Menu music setting did not change");
+                        require((Boolean)call(mute,"isActivated") == enabled, "Menu music button state mismatch");
+                        require(Files.readString(root.resolve("config/musicplayer/settings.json")).contains("\"blockMenuMusic\": " + enabled), "Menu music setting not saved");
+                    }
+                    pass("Menu music toggle and persistence");
                     click(mc,sign);expectScreen(screen(mc),"GuiYoutubeLogin");click(mc,children(screen(mc)).get(0));expectScreen(screen(mc),"GuiMusicPlayerSettings");pass("Settings sign-in screen and Skip return");
                     boolean b=(Boolean)call(settings,"isKeyWorkInGui");clickAt(mc,25,70);require(b!=(Boolean)call(settings,"isKeyWorkInGui"),"GUI key toggle unchanged");pass("Settings GUI-key toggle");next();
                 }

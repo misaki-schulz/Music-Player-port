@@ -46,6 +46,7 @@
 	"gui.settings.state.off": "Off",
 	"gui.settings.state.on": "On",
 	"gui.settings.toggle.ingame_overlay": "In-game overlay",
+	"gui.settings.toggle.block_menu_music": "Mute menu music",
 	"gui.settings.toggle.key_in_gui": "Hotkeys in menus",
 	"gui.settings.toggle.menue_overlay": "Menu overlay",
 	"gui.track.duration_undefined": "Unknown",

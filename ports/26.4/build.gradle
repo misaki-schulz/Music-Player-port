@@ -10,7 +10,7 @@ def targets = new groovy.json.JsonSlurper().parse(file("../targets.json"))
 def target = targets.find { it.group == projectDir.name && it.minecraft == mcVersion }
 if (target == null) throw new GradleException("Unsupported 26.4 group target: ${mcVersion}")
 group = project.maven_group
-version = "2.7.4.384+mc${mcVersion}.port.12.2"
+version = "2.7.4.384+mc${mcVersion}.port.12.3"
 layout.buildDirectory = layout.projectDirectory.dir("build/${mcVersion}")
 
 base {
