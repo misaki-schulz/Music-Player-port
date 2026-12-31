@@ -102,15 +102,17 @@ def build(job: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    jobs_by_id = {job["id"]: job for job in jobs()}
     parser.add_argument("command", choices=("matrix", "build"))
-    parser.add_argument("--job", choices=[job["id"] for job in jobs()])
+    parser.add_argument("--job", choices=jobs_by_id)
     args = parser.parse_args()
     if args.command == "matrix":
-        print("matrix=" + json.dumps({"include": [{"id": job["id"]} for job in jobs()]}, separators=(",", ":")))
+        selected_ids = [args.job] if args.job else jobs_by_id
+        print("matrix=" + json.dumps({"include": [{"id": job_id} for job_id in selected_ids]}, separators=(",", ":")))
     elif not args.job:
         parser.error("build requires --job")
     else:
-        build(next(job for job in jobs() if job["id"] == args.job))
+        build(jobs_by_id[args.job])
 
 
 if __name__ == "__main__":
