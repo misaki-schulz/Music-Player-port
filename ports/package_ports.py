@@ -15,7 +15,7 @@ PORTS = Path(__file__).resolve().parent
 ROOT = PORTS.parent
 DESTINATION = ROOT / 'dist' / 'port.12.2'
 TARGETS = json.loads((PORTS / 'targets.json').read_text(encoding='utf-8-sig'))
-EXPECTED_VERSIONS = ['1.21.1', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4']
+EXPECTED_VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4']
 VARIABLE_ENTRIES = {'fabric.mod.json', 'pack.mcmeta', 'META-INF/MANIFEST.MF'}
 
 REQUIRED_AUDIO_JARS = {
@@ -62,6 +62,7 @@ def check_soundcloud(nested: zipfile.ZipFile, group: str) -> None:
     if b'MusicPlayerSoundCloudSource' not in nested.read(base + 'AudioSources.class'):
         raise ValueError(f'{group}: fixed SoundCloud source is not registered')
 BINARY_GROUPS = [
+    ('1.20.1', ['1.20.1']),
     ('1.21.1', ['1.21.1']),
     ('1.21.11', ['1.21.11']),
     ('26.1-26.1.2', ['26.1', '26.1.1', '26.1.2']),

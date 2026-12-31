@@ -2,6 +2,11 @@ name: Build all ports
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Build target (for example fabric-1.20.1). Leave empty to build all ports.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -17,7 +22,14 @@ jobs:
         with:
           python-version: '3.12'
       - id: targets
-        run: python -B ports/ci_build.py matrix >> "$GITHUB_OUTPUT"
+        env:
+          BUILD_TARGET: ${{ inputs.target }}
+        run: |
+          if [[ -n "$BUILD_TARGET" ]]; then
+            python -B ports/ci_build.py matrix --job "$BUILD_TARGET" >> "$GITHUB_OUTPUT"
+          else
+            python -B ports/ci_build.py matrix >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: matrix
