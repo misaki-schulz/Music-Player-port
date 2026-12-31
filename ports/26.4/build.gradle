@@ -6,13 +6,15 @@ plugins {
 }
 
 def mcVersion = (findProperty("targetVersion") ?: minecraft_version).toString()
-if (mcVersion != "26.4") throw new GradleException("Unsupported 26.4 group target: ${mcVersion}")
+def targets = new groovy.json.JsonSlurper().parse(file("../targets.json"))
+def target = targets.find { it.group == projectDir.name && it.minecraft == mcVersion }
+if (target == null) throw new GradleException("Unsupported 26.4 group target: ${mcVersion}")
 group = project.maven_group
 version = "2.7.4.384+mc${mcVersion}.port.12.2"
 layout.buildDirectory = layout.projectDirectory.dir("build/${mcVersion}")
 
 base {
-	archivesName = "music_player-fabric-${minecraft_version}"
+	archivesName = "music_player-fabric-${mcVersion}"
 }
 
 repositories {
@@ -39,9 +41,9 @@ configurations {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	minecraft "com.mojang:minecraft:${mcVersion}"
+	implementation "net.fabricmc:fabric-loader:${target.fabric_loader}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
 
 	compileOnly project(":musicplayer-lavaplayer-api")
 	runtimeOnly project(":musicplayer-lavaplayer-api")
@@ -68,13 +70,14 @@ loom {
 processResources {
 	inputs.property "version", project.version
 	inputs.property "minecraft", mcVersion
-	inputs.property "fabric_api", fabric_api_version
-	inputs.property "loader", loader_version
+	inputs.property "fabric_api", target.fabric_api
+	inputs.property "loader", target.fabric_loader
 
 	filesMatching("fabric.mod.json") {
 		def versionValue = project.version.toString()
 		filter { String line ->
-			line.replace('${version}', versionValue).replace('${minecraft}', mcVersion).replace('${fabric_api}', fabric_api_version).replace('${loader}', loader_version)
+			line.replace('${version}', versionValue).replace('${minecraft}', mcVersion)
+				.replace('${fabric_api}', target.fabric_api).replace('${loader}', target.fabric_loader)
 		}
 	}
 }

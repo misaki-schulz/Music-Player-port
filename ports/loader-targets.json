@@ -26,6 +26,15 @@
     "build_system": "forgegradle7"
   },
   {
+    "loader": "forge",
+    "minecraft": "26.4.1",
+    "group": "forge-26.4",
+    "source_group": "26.4",
+    "java": 25,
+    "loader_version": "26.4.1-68.0.4",
+    "build_system": "forgegradle7"
+  },
+  {
     "loader": "neoforge",
     "minecraft": "1.21.1",
     "group": "neoforge-1.21.1",
@@ -75,5 +84,13 @@
     "source_group": "26.4",
     "java": 25,
     "loader_version": "26.4.0.34-beta"
+  },
+  {
+    "loader": "neoforge",
+    "minecraft": "26.4.1",
+    "group": "neoforge-26.4",
+    "source_group": "26.4",
+    "java": 25,
+    "loader_version": "26.4.1.7-beta"
   }
 ]

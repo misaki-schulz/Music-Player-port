@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "musicplayer",
   "version": "${version}",
-  "name": "Music Player — Unofficial 26.4 Port",
-  "description": "Unofficial Fabric port of Music Player 2.7.4.384 for Minecraft 26.4.",
+  "name": "Music Player — Unofficial ${minecraft} Port",
+  "description": "Unofficial Fabric port of Music Player 2.7.4.384 for Minecraft ${minecraft}.",
   "authors": [
     "HyCraftHD"
   ],
   "contributors": [
-    "misaki-schulz — Minecraft 26.4 port.12.2"
+    "misaki-schulz — Minecraft ${minecraft} port.12.2"
   ],
   "contact": {
     "homepage": "https://github.com/misaki-schulz/Music-Player-port",

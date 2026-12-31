@@ -15,7 +15,7 @@ PORTS = Path(__file__).resolve().parent
 ROOT = PORTS.parent
 DESTINATION = ROOT / 'dist' / 'port.12.2'
 TARGETS = json.loads((PORTS / 'targets.json').read_text(encoding='utf-8-sig'))
-EXPECTED_VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4']
+EXPECTED_VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
 VARIABLE_ENTRIES = {'fabric.mod.json', 'pack.mcmeta', 'META-INF/MANIFEST.MF'}
 
 REQUIRED_AUDIO_JARS = {
@@ -69,6 +69,7 @@ BINARY_GROUPS = [
     ('26.2', ['26.2']),
     ('26.3', ['26.3']),
     ('26.4', ['26.4']),
+    ('26.4.1', ['26.4.1']),
 ]
 
 

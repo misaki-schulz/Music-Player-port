@@ -53,5 +53,12 @@
     "java": 25,
     "fabric_api": "0.169.4+26.4",
     "fabric_loader": "0.20.1"
+  },
+  {
+    "minecraft": "26.4.1",
+    "group": "26.4",
+    "java": 25,
+    "fabric_api": "0.170.1+26.4.1",
+    "fabric_loader": "0.20.1"
   }
 ]

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added separate Minecraft 26.4.1 builds for Fabric, Forge and NeoForge.
+
 ## port.12.2 — 2026-12-17
 
 - Added Minecraft 26.4 support for Fabric, Forge and NeoForge.

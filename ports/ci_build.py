@@ -37,7 +37,7 @@ def jobs() -> list[dict]:
     if sorted(actual) != sorted(expected) or len(set(actual)) != len(actual):
         raise ValueError("CI matrix must cover every loader/version exactly once")
     # Start the newest ports first so compatibility issues surface early.
-    return sorted(result, key=lambda job: not job['id'].endswith('-26.4'))
+    return sorted(result, key=lambda job: not job['id'].endswith('-26.4.1'))
 
 
 def run(command: list[str], cwd: Path, log: Path, environment: dict[str, str]) -> None:
